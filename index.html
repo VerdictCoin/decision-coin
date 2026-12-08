@@ -97,6 +97,8 @@
     cursor: grab;
     border-radius: 50%;
     outline: none;
+    will-change: transform;
+    transform: translateZ(0);
   }
   .coin:active { cursor: grabbing; }
   .coin.charging { transform: scale(0.95); transition: transform 0.1s; }
@@ -764,6 +766,11 @@
   // --- 抛掷逻辑 ---
   function startCharge() {
     if (isFlipping) return;
+
+    // 👇 新增：提前激活音频引擎，防止首次抛掷卡顿
+    initAudio(); 
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    
     isCharging = true;
     chargeStartTime = performance.now();
     coin.classList.add('charging');
@@ -830,6 +837,8 @@
     const targetMod = isBack ? 180 : 0;
     rotation += (targetMod - cur + 360) % 360;
 
+    coin.style.transition = 'none'; 
+    void coin.offsetWidth; 
     coin.style.transition = 'transform ' + duration + 'ms cubic-bezier(0.2, 0.8, 0.3, 1)';
     coin.style.transform = 'rotateY(' + rotation + 'deg)';
     coinShadow.style.transform = 'scale(1.2)';
