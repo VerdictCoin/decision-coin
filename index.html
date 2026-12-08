@@ -76,7 +76,10 @@
     perspective: 1200px;
     margin: 10px 0;
     user-select: none;
-    touch-action: none;
+    /* touch-action: none; */
+    -webkit-user-select: none; /* 禁用文本选择 */
+    user-select: none;
+    -webkit-touch-callout: none; /* 禁用 iOS 长按菜单 */
   }
   .coin-shadow {
     position: absolute;
@@ -94,6 +97,9 @@
     cursor: grab;
     border-radius: 50%;
     outline: none;
+    -webkit-user-select: none; /* 禁用文本选择 */
+    user-select: none;
+    -webkit-touch-callout: none; /* 禁用 iOS 长按菜单 */
   }
   .coin:active { cursor: grabbing; }
   .coin.charging { transform: scale(0.95); transition: transform 0.1s; }
@@ -560,6 +566,9 @@
     return JSON.parse(storedQuotes);
   }
 
+  // 全局阻止右键/长按菜单
+  document.addEventListener('contextmenu', e => e.preventDefault());
+
   // --- 音效生成 ---
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -746,9 +755,9 @@
   }
 
   // --- 抛掷逻辑 ---
-  function startCharge(e) {
+  function startCharge() {
     if (isFlipping) return;
-    e.preventDefault();
+    // e.preventDefault();
     isCharging = true;
     chargeStartTime = performance.now();
     coin.classList.add('charging');
@@ -922,15 +931,91 @@
   }
 
   /* 事件绑定 */
-  stage.addEventListener('pointerdown', startCharge);
-  window.addEventListener('pointerup', endCharge);
-  window.addEventListener('pointercancel', endCharge);
+    /* 事件绑定 */
+  let startX = 0;
+  let startY = 0;
+  let isCancelled = false;
+
+  // 按下时只记录坐标，不立刻开始蓄力
+  stage.addEventListener('pointerdown', (e) => {
+    if (isFlipping) return;
+    startX = e.clientX;
+    startY = e.clientY;
+    isCancelled = false;
+    
+    // 延迟一点点启动蓄力，如果在这期间移动了，就不启动
+    stage._chargeTimer = setTimeout(() => {
+      if (!isCancelled) startCharge(); // 修复：不传 e
+    }, 50); 
+  });
+
+  // 监听手指移动
+  window.addEventListener('pointermove', (e) => {
+    if (!isCharging) {
+      // 如果还没开始蓄力，判断移动距离
+      if (stage._chargeTimer) {
+        const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+        if (dist > 10) { // 移动超过 10px，判定为滑动页面
+          clearTimeout(stage._chargeTimer);
+          stage._chargeTimer = null;
+          isCancelled = true;
+        }
+      }
+    } else {
+      // 如果已经在蓄力中，移动超过阈值也强制取消
+      const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
+      if (dist > 20) { // 蓄力中防抖阈值可以大一点
+        cancelCharge();
+      }
+    }
+  });
+
+  // 松手时清理状态
+  window.addEventListener('pointerup', (e) => {
+    if (stage._chargeTimer) {
+      clearTimeout(stage._chargeTimer);
+      stage._chargeTimer = null;
+    }
+    if (isCharging) {
+      endCharge();
+    }
+  });
+
+  // 系统打断（如来电、滑动接管）时清理
+  window.addEventListener('pointercancel', (e) => {
+    if (stage._chargeTimer) {
+      clearTimeout(stage._chargeTimer);
+      stage._chargeTimer = null;
+    }
+    if (isCharging) {
+      cancelCharge();
+    }
+  });
+
+  // 新增：取消蓄力的函数
+  function cancelCharge() {
+    isCharging = false;
+    if (chargeRaf) cancelAnimationFrame(chargeRaf);
+    coin.classList.remove('charging');
+    chargeBarWrap.classList.remove('show');
+    chargeBar.style.width = '0%';
+    tipText.textContent = '长按硬币蓄力，松手抛掷';
+    
+    if (chargeOscObj) {
+      chargeOscObj.gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+      chargeOscObj.osc.stop(audioCtx.currentTime + 0.1);
+      chargeOscObj = null;
+    }
+  }
+
+  // 电脑端按空格/回车抛掷
   coin.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
       flip(8, 1500);
     }
   });
+
 
   questionInput.addEventListener('input', () => {
     state.question = questionInput.value.trim();
