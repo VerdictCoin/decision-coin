@@ -116,6 +116,7 @@
     display: grid;
     place-items: center;
     isolation: isolate;
+    transform: translateZ(0);
   }
   /* 关键修复：加一层透明遮罩，防止微信识别里面的文字和图片！ */
   .face-inner::after {
@@ -578,6 +579,12 @@
   // 全局阻止右键/长按菜单
   document.addEventListener('contextmenu', e => e.preventDefault());
 
+   // 👇 新增：用户只要第一次触碰屏幕，立刻唤醒音频引擎并准备 3D 资源
+  document.addEventListener('pointerdown', function initOnFirstTouch() {
+    initAudio();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }, { once: true });
+
   // --- 音效生成 ---
   function initAudio() {
     if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -845,7 +852,17 @@
     coinShadow.style.opacity = '0.8';
     playFlipSound();
 
-    setTimeout(() => {
+    // 清理可能残留的监听器
+    coin.removeEventListener('transitionend', onFlipEnd);
+
+    // 定义动画结束后的回调
+    function onFlipEnd(e) {
+      // 确保是硬币的 transform 属性变化完成，防止其他属性干扰
+      if (e.target !== coin || e.propertyName !== 'transform') return;
+      
+      coin.removeEventListener('transitionend', onFlipEnd);
+      clearTimeout(fallbackTimer); // 清除保底定时器
+
       isFlipping = false;
       settingsPanel.classList.remove('locked');
       questionWrap.style.opacity = '1';
@@ -856,7 +873,18 @@
       playLandSound();
       if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
       showResult(resultSide, snapshot);
-    }, duration);
+    }
+
+    // 监听 CSS 动画结束事件
+    coin.addEventListener('transitionend', onFlipEnd);
+
+    // 保底机制：如果浏览器太卡导致 transitionend 没触发，超时后强制显示结果
+    const fallbackTimer = setTimeout(() => {
+      if (isFlipping) {
+        onFlipEnd({ target: coin, propertyName: 'transform' });
+      }
+    }, duration + 200);
+    
   }
 
   function showResult(side, snap) {
