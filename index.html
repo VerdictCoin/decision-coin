@@ -415,14 +415,12 @@
         <input id="importFile" type="file" accept=".json,application/json" hidden>
       </div>
 
-      <!-- 统一的导入面板 -->
       <div class="import-area" id="importArea">
         <textarea id="pasteBox" placeholder="长按此处粘贴备份文本，或直接复制粘贴"></textarea>
         <div style="display:flex; gap:8px; margin-bottom: 8px;">
           <button id="cancelPasteBtn" type="button" class="mini" style="flex:1;">取消</button>
           <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认文本恢复</button>
         </div>
-        <!-- 只有电脑浏览器才会显示这个按钮 -->
         <button id="selectFileBtn" type="button" class="mini" style="width:100%; display:none; padding: 10px;">📁 或者，从本地文件导入</button>
       </div>
     </div>
@@ -439,8 +437,6 @@
   const KEY = 'decision-coin-v6';
   const MAX_HISTORY = 100;
   const isWeixin = /MicroMessenger/i.test(navigator.userAgent);
-  // 👇 新增：精确判断是否为移动端（手机/平板）
-  const isMobile = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent);
 
   const ALL_QUOTES = [
     "想做什么就去做吧，答案其实早就在心里了。✨", "无论结果如何，这都是一次倾听内心的机会。🌱",
@@ -491,7 +487,6 @@
   const almanacBar = $('#almanacBar'), almanacYi = $('#almanacYi'), almanacJi = $('#almanacJi'), almanacAdvice = $('#almanacAdvice');
   const hourInfo = $('#hourInfo'), almanacToggle = $('#almanacToggle');
   
-  // 导入导出相关
   const exportBtn = $('#exportBtn'), importBtn = $('#importBtn'), importFile = $('#importFile');
   const importArea = $('#importArea'), pasteBox = $('#pasteBox');
   const cancelPasteBtn = $('#cancelPasteBtn'), confirmPasteBtn = $('#confirmPasteBtn'), selectFileBtn = $('#selectFileBtn');
@@ -923,8 +918,8 @@
     pasteBox.value = '';
     setTimeout(() => { pasteBox.focus(); }, 100);
     
-    // 只有在非微信 且 非手机端（即电脑浏览器）下，才显示“从文件导入”按钮
-    if (!isWeixin && !isMobile) {
+    // 现在的逻辑：只要不是微信，就显示文件按钮
+    if (!isWeixin) {
       selectFileBtn.style.display = 'block';
     } else {
       selectFileBtn.style.display = 'none';
@@ -943,12 +938,12 @@
     processImportData(val);
   });
 
-  // 电脑端：点击“从本地文件导入”
+  // 点击“从本地文件导入”
   selectFileBtn.addEventListener('click', () => {
     importFile.click();
   });
 
-  // 电脑端：处理导入的文件
+  // 处理导入的文件
   importFile.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -978,7 +973,6 @@
       state.question = importedData.question || '';
       state.frontText = importedData.frontText;
       state.backText = importedData.backText;
-      // 如果导入的数据包含图片（比如电脑备份的），就恢复；如果是纯文本的，就保留原图
       if (importedData.frontImg !== undefined) state.frontImg = importedData.frontImg;
       if (importedData.backImg !== undefined) state.backImg = importedData.backImg;
       
