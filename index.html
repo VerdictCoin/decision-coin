@@ -21,11 +21,12 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  /* 解开输入框和文本域的选中限制，确保能正常粘贴 */
+  /* 强化输入框的选中和长按权限 */
   input, textarea {
     -webkit-user-select: text !important;
     user-select: text !important;
     -webkit-touch-callout: default !important;
+    pointer-events: auto !important;
   }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
@@ -416,10 +417,14 @@
       </div>
 
       <div class="import-area" id="importArea">
-        <textarea id="pasteBox" placeholder="长按此处粘贴备份文本，或直接复制粘贴"></textarea>
+        <!-- 新增：一键粘贴按钮，解决微信里长按没反应的问题 -->
+        <button id="pasteFromClipboardBtn" type="button" class="mini" style="width:100%; margin-bottom:8px; padding:10px; background:#f0f7f4; color:#2f6f5e; border-color:#bcd9cf; font-weight:700;">📋 一键粘贴剪贴板内容</button>
+        
+        <textarea id="pasteBox" placeholder="若上方按钮无效，请长按此处手动粘贴备份文本"></textarea>
+        
         <div style="display:flex; gap:8px; margin-bottom: 8px;">
           <button id="cancelPasteBtn" type="button" class="mini" style="flex:1;">取消</button>
-          <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认文本恢复</button>
+          <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认恢复</button>
         </div>
         <button id="selectFileBtn" type="button" class="mini" style="width:100%; display:none; padding: 10px;">📁 或者，从本地文件导入</button>
       </div>
@@ -489,6 +494,7 @@
   
   const exportBtn = $('#exportBtn'), importBtn = $('#importBtn'), importFile = $('#importFile');
   const importArea = $('#importArea'), pasteBox = $('#pasteBox');
+  const pasteFromClipboardBtn = $('#pasteFromClipboardBtn');
   const cancelPasteBtn = $('#cancelPasteBtn'), confirmPasteBtn = $('#confirmPasteBtn'), selectFileBtn = $('#selectFileBtn');
 
   let rotation = 0;
@@ -511,7 +517,14 @@
     return JSON.parse(storedQuotes);
   }
 
-  document.addEventListener('contextmenu', e => e.preventDefault());
+  // 修复：放过 input 和 textarea，不再拦截它们的长按菜单
+  document.addEventListener('contextmenu', e => {
+    const tag = e.target.tagName.toLowerCase();
+    if (tag !== 'input' && tag !== 'textarea') {
+      e.preventDefault();
+    }
+  });
+
   document.addEventListener('pointerdown', function initOnFirstTouch() {
     initAudio();
     if (audioCtx.state === 'suspended') audioCtx.resume();
@@ -916,13 +929,29 @@
   importBtn.addEventListener('click', () => {
     importArea.style.display = 'block';
     pasteBox.value = '';
-    setTimeout(() => { pasteBox.focus(); }, 100);
     
-    // 现在的逻辑：只要不是微信，就显示文件按钮
+    // 只有在非微信环境下，才显示“从文件导入”按钮
     if (!isWeixin) {
       selectFileBtn.style.display = 'block';
     } else {
       selectFileBtn.style.display = 'none';
+    }
+  });
+
+  // 一键粘贴剪贴板内容 (兼容微信)
+  pasteFromClipboardBtn.addEventListener('click', async () => {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        pasteBox.value = text;
+        // 自动确认恢复（可选，如果没有密码之类的数据，可以直接尝试解析）
+        // processImportData(text); 
+      } else {
+        alert('剪贴板中没有内容');
+      }
+    } catch (err) {
+      console.warn('读取剪贴板失败:', err);
+      alert('微信里无法自动读取剪贴板，请长按下方文本框尝试手动粘贴。');
     }
   });
 
