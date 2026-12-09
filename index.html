@@ -287,7 +287,6 @@
   .h-hour { font-size: 11px; color: #a79c8a; }
   .empty { color: #a79c8a; justify-content: center; align-items: center; padding: 20px 0; }
 
-  /* 备份按钮区 */
   .backup-actions {
     display: flex;
     gap: 8px;
@@ -297,7 +296,6 @@
   }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
-  /* 微信端文本导入区 */
   .weixin-import-area {
     display: none;
     margin-top: 12px;
@@ -411,7 +409,6 @@
         <input id="importFile" type="file" accept=".json,application/json" hidden>
       </div>
 
-      <!-- 专供微信端粘贴文本导入的区域 -->
       <div class="weixin-import-area" id="weixinImportArea">
         <textarea id="pasteBox" placeholder="微信内不支持文件上传，请将复制的备份文本粘贴到这里..."></textarea>
         <div style="display:flex; gap:8px;">
@@ -432,7 +429,7 @@
 
   const KEY = 'decision-coin-v6';
   const MAX_HISTORY = 100;
-  const isWeixin = /MicroMessenger/i.test(navigator.userAgent); // 判断是否是微信环境
+  const isWeixin = /MicroMessenger/i.test(navigator.userAgent);
 
   const ALL_QUOTES = [
     "想做什么就去做吧，答案其实早就在心里了。✨", "无论结果如何，这都是一次倾听内心的机会。🌱",
@@ -870,10 +867,15 @@
 
   // 导出数据
   exportBtn.addEventListener('click', () => {
-    const dataStr = JSON.stringify(state); // 去掉无用的空格换行，减小体积
+    // 制作一份不含大图片的备份，只备份文字和历史
+    const backupData = JSON.parse(JSON.stringify(state));
+    backupData.frontImg = null;
+    backupData.backImg = null;
+    
+    const dataStr = JSON.stringify(backupData);
     
     if (isWeixin) {
-      // 微信环境：复制到剪贴板
+      // 微信环境：通过 textarea 复制到剪贴板
       const textArea = document.createElement('textarea');
       textArea.value = dataStr;
       textArea.style.position = 'fixed';
@@ -882,14 +884,15 @@
       textArea.select();
       try {
         document.execCommand('copy');
-        alert('✅ 备份数据已复制！\n\n因为微信不支持直接下载文件，请找好友或“文件传输助手”，将内容粘贴发送保存。以后换手机恢复时，复制那段文字即可。');
+        alert('✅ 文本记录已复制！\n\n（为了防止微信卡死，本次备份不含图片。恢复数据后请重新选择一次硬币图片即可。请去聊天框粘贴发送保存。）');
       } catch (err) {
         alert('复制失败，请重试或使用外部浏览器导出。');
       }
       document.body.removeChild(textArea);
     } else {
-      // 浏览器环境：正常下载文件
-      const blob = new Blob([dataStr], { type: "application/json" });
+      // 浏览器环境：下载完整文件（包含图片）
+      const fullDataStr = JSON.stringify(state);
+      const blob = new Blob([fullDataStr], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       
       const d = new Date();
@@ -908,12 +911,10 @@
   // 触发导入
   importBtn.addEventListener('click', () => {
     if (isWeixin) {
-      // 微信环境：显示文本粘贴框
       weixinImportArea.style.display = 'block';
       pasteBox.value = '';
       pasteBox.focus();
     } else {
-      // 浏览器环境：调起文件选择
       importFile.click();
     }
   });
@@ -938,7 +939,7 @@
     const reader = new FileReader();
     reader.onload = (evt) => {
       processImportData(evt.target.result);
-      e.target.value = ''; // 清空 input，允许重复导入同一个文件
+      e.target.value = ''; 
     };
     reader.readAsText(file);
   });
@@ -960,8 +961,10 @@
       state.question = importedData.question || '';
       state.frontText = importedData.frontText;
       state.backText = importedData.backText;
-      state.frontImg = importedData.frontImg || null;
-      state.backImg = importedData.backImg || null;
+      // 如果备份中含有图片（浏览器备份的），就恢复；如果是纯文本的，就不动当前的图片
+      if (importedData.frontImg !== undefined) state.frontImg = importedData.frontImg;
+      if (importedData.backImg !== undefined) state.backImg = importedData.backImg;
+      
       state.almanacEnabled = typeof importedData.almanacEnabled === 'boolean' ? importedData.almanacEnabled : true;
       state.history = importedData.history.slice(0, MAX_HISTORY);
 
@@ -975,7 +978,7 @@
       loadAlmanac();
       saveState();
 
-      weixinImportArea.style.display = 'none'; // 隐藏输入框
+      weixinImportArea.style.display = 'none';
       alert('🎉 数据恢复成功！');
     } catch (err) {
       console.error(err);
