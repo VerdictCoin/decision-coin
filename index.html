@@ -87,7 +87,6 @@
     transition: transform 0.2s, opacity 0.2s;
   }
   
-  /* 关键：去掉 CSS transition，完全交给 JS 驱动动画 */
   .coin {
     position: relative;
     width: clamp(160px, 48vw, 200px);
@@ -288,6 +287,16 @@
   .h-hour { font-size: 11px; color: #a79c8a; }
   .empty { color: #a79c8a; justify-content: center; align-items: center; padding: 20px 0; }
 
+  /* 备份按钮区 */
+  .backup-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+    border-top: 1px dashed #eee7db;
+    padding-top: 12px;
+  }
+  .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
+
   .foot { text-align: center; font-size: 12px; color: #a79c8a; margin-top: 18px; line-height: 1.6; }
 </style>
 </head>
@@ -376,6 +385,13 @@
     <div class="panel-body">
       <ul id="historyList" class="history"></ul>
       <button id="clearHistory" type="button" class="mini danger">清空历史</button>
+      
+      <!-- 新增的备份/导入按钮区域 -->
+      <div class="backup-actions">
+        <button id="exportBtn" type="button" class="mini">📦 导出数据</button>
+        <button id="importBtn" type="button" class="mini">📥 导入数据</button>
+        <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
     </div>
   </details>
 
@@ -437,6 +453,8 @@
   const settingsPanel = $('#settingsPanel');
   const almanacBar = $('#almanacBar'), almanacYi = $('#almanacYi'), almanacJi = $('#almanacJi'), almanacAdvice = $('#almanacAdvice');
   const hourInfo = $('#hourInfo'), almanacToggle = $('#almanacToggle');
+  // 新增的 DOM
+  const exportBtn = $('#exportBtn'), importBtn = $('#importBtn'), importFile = $('#importFile');
 
   let rotation = 0;
   let isFlipping = false, isCharging = false;
@@ -624,7 +642,6 @@
     flip(spins, duration);
   }
 
-  // 使用 requestAnimationFrame 替代 CSS 动画
   function flip(spins, duration) {
     if (isFlipping) return;
     isFlipping = true;
@@ -657,17 +674,14 @@
       const elapsed = time - startTime;
       const progress = Math.min(elapsed / duration, 1);
       
-      // 使用 easeOutQuart 缓动函数，让硬币在最后慢慢停下
       const easeOut = 1 - Math.pow(1 - progress, 4);
       const currentRotation = startRotation + (rotation - startRotation) * easeOut;
       
-      // 抛弃了 CSS transition，直接通过 JS 设置 transform
       coin.style.transform = `rotateY(${currentRotation}deg)`;
 
       if (progress < 1) {
         animRaf = requestAnimationFrame(animate);
       } else {
-        // 动画结束
         isFlipping = false;
         settingsPanel.classList.remove('locked');
         questionWrap.style.opacity = '1'; questionInput.disabled = false;
@@ -822,6 +836,87 @@
   almanacToggle.addEventListener('change', () => {
     state.almanacEnabled = almanacToggle.checked; saveState(); loadAlmanac();
   });
+
+  /* ================= 新增：数据导出/导入逻辑 ================= */
+
+  // 导出数据
+  exportBtn.addEventListener('click', () => {
+    // 将当前所有 state 打包
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    
+    // 生成带日期的文件名
+    const d = new Date();
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `decision-coin-backup-${dateStr}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  });
+
+  // 触发导入文件选择
+  importBtn.addEventListener('click', () => {
+    importFile.click();
+  });
+
+  // 处理导入的文件
+  importFile.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const importedData = JSON.parse(evt.target.result);
+        
+        // 简单的数据校验
+        if (!importedData.frontText || !Array.isArray(importedData.history)) {
+          alert('导入失败：文件格式不正确或数据已损坏。');
+          return;
+        }
+
+        if (!confirm('导入将覆盖当前所有的文案、图片和历史记录，确定继续吗？')) {
+          return;
+        }
+
+        // 覆盖 state
+        state.question = importedData.question || '';
+        state.frontText = importedData.frontText;
+        state.backText = importedData.backText;
+        state.frontImg = importedData.frontImg || null;
+        state.backImg = importedData.backImg || null;
+        state.almanacEnabled = typeof importedData.almanacEnabled === 'boolean' ? importedData.almanacEnabled : true;
+        state.history = importedData.history.slice(0, MAX_HISTORY);
+
+        // 更新 UI 输入框
+        questionInput.value = state.question;
+        frontText.value = state.frontText;
+        backText.value = state.backText;
+        almanacToggle.checked = state.almanacEnabled;
+
+        // 重新渲染所有内容
+        renderCoin();
+        renderHistory();
+        loadAlmanac();
+        saveState();
+
+        alert('🎉 数据导入成功！');
+      } catch (err) {
+        console.error(err);
+        alert('导入失败：无法解析该文件，请确保选择的是有效的 JSON 备份文件。');
+      } finally {
+        e.target.value = ''; // 清空 input，允许重复导入同一个文件
+      }
+    };
+    reader.readAsText(file);
+  });
+
+  /* ========================================================= */
 
   loadState();
   frontText.value = state.frontText; backText.value = state.backText;
