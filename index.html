@@ -21,6 +21,12 @@
     -webkit-user-select: none;
     user-select: none;
   }
+  /* 👇 新增：解开输入框和文本域的选中限制，确保能正常粘贴 */
+  input, textarea {
+    -webkit-user-select: text !important;
+    user-select: text !important;
+    -webkit-touch-callout: default !important;
+  }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", sans-serif;
     background: #f2ede3;
@@ -410,7 +416,7 @@
       </div>
 
       <div class="weixin-import-area" id="weixinImportArea">
-        <textarea id="pasteBox" placeholder="微信内不支持文件上传，请将复制的备份文本粘贴到这里..."></textarea>
+        <textarea id="pasteBox" placeholder="长按此处粘贴备份文本，或直接复制粘贴"></textarea>
         <div style="display:flex; gap:8px;">
           <button id="cancelPasteBtn" type="button" class="mini" style="flex:1;">取消</button>
           <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认恢复</button>
@@ -867,7 +873,6 @@
 
   // 导出数据
   exportBtn.addEventListener('click', () => {
-    // 制作一份不含大图片的备份，只备份文字和历史
     const backupData = JSON.parse(JSON.stringify(state));
     backupData.frontImg = null;
     backupData.backImg = null;
@@ -875,7 +880,6 @@
     const dataStr = JSON.stringify(backupData);
     
     if (isWeixin) {
-      // 微信环境：通过 textarea 复制到剪贴板
       const textArea = document.createElement('textarea');
       textArea.value = dataStr;
       textArea.style.position = 'fixed';
@@ -884,13 +888,13 @@
       textArea.select();
       try {
         document.execCommand('copy');
-        alert('✅ 文本记录已复制！\n\n（为了防止微信卡死，本次备份不含图片。恢复数据后请重新选择一次硬币图片即可。请去聊天框粘贴发送保存。）');
+        // 修改了这里：精简了提示语，引导去浏览器
+        alert('✅ 文字记录已复制！\n\n微信内不支持备份图片。如需完整备份（包含图片），请点击右上角“在浏览器中打开”后再导出。');
       } catch (err) {
         alert('复制失败，请重试或使用外部浏览器导出。');
       }
       document.body.removeChild(textArea);
     } else {
-      // 浏览器环境：下载完整文件（包含图片）
       const fullDataStr = JSON.stringify(state);
       const blob = new Blob([fullDataStr], { type: "application/json" });
       const url = URL.createObjectURL(blob);
@@ -913,7 +917,8 @@
     if (isWeixin) {
       weixinImportArea.style.display = 'block';
       pasteBox.value = '';
-      pasteBox.focus();
+      // 加一点延迟，确保微信渲染出框后再唤起键盘，减少“无效粘贴”的概率
+      setTimeout(() => { pasteBox.focus(); }, 100);
     } else {
       importFile.click();
     }
@@ -961,7 +966,6 @@
       state.question = importedData.question || '';
       state.frontText = importedData.frontText;
       state.backText = importedData.backText;
-      // 如果备份中含有图片（浏览器备份的），就恢复；如果是纯文本的，就不动当前的图片
       if (importedData.frontImg !== undefined) state.frontImg = importedData.frontImg;
       if (importedData.backImg !== undefined) state.backImg = importedData.backImg;
       
