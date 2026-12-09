@@ -297,6 +297,25 @@
   }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
+  /* 微信端文本导入区 */
+  .weixin-import-area {
+    display: none;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #eee7db;
+  }
+  .weixin-import-area textarea {
+    width: 100%;
+    height: 80px;
+    padding: 8px;
+    border: 1px solid #ddd5c6;
+    border-radius: 8px;
+    background: #fdfbf7;
+    font-size: 12px;
+    resize: none;
+    margin-bottom: 8px;
+  }
+
   .foot { text-align: center; font-size: 12px; color: #a79c8a; margin-top: 18px; line-height: 1.6; }
 </style>
 </head>
@@ -386,11 +405,19 @@
       <ul id="historyList" class="history"></ul>
       <button id="clearHistory" type="button" class="mini danger">清空历史</button>
       
-      <!-- 新增的备份/导入按钮区域 -->
       <div class="backup-actions">
         <button id="exportBtn" type="button" class="mini">📦 导出数据</button>
         <button id="importBtn" type="button" class="mini">📥 导入数据</button>
         <input id="importFile" type="file" accept=".json,application/json" hidden>
+      </div>
+
+      <!-- 专供微信端粘贴文本导入的区域 -->
+      <div class="weixin-import-area" id="weixinImportArea">
+        <textarea id="pasteBox" placeholder="微信内不支持文件上传，请将复制的备份文本粘贴到这里..."></textarea>
+        <div style="display:flex; gap:8px;">
+          <button id="cancelPasteBtn" type="button" class="mini" style="flex:1;">取消</button>
+          <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认恢复</button>
+        </div>
       </div>
     </div>
   </details>
@@ -405,6 +432,8 @@
 
   const KEY = 'decision-coin-v6';
   const MAX_HISTORY = 100;
+  const isWeixin = /MicroMessenger/i.test(navigator.userAgent); // 判断是否是微信环境
+
   const ALL_QUOTES = [
     "想做什么就去做吧，答案其实早就在心里了。✨", "无论结果如何，这都是一次倾听内心的机会。🌱",
     "别太纠结，有时候停下来，是为了更好地出发。🌤️", "勇敢一点，人生没有白走的路，每一步都算数。👣",
@@ -453,8 +482,10 @@
   const settingsPanel = $('#settingsPanel');
   const almanacBar = $('#almanacBar'), almanacYi = $('#almanacYi'), almanacJi = $('#almanacJi'), almanacAdvice = $('#almanacAdvice');
   const hourInfo = $('#hourInfo'), almanacToggle = $('#almanacToggle');
-  // 新增的 DOM
+  
   const exportBtn = $('#exportBtn'), importBtn = $('#importBtn'), importFile = $('#importFile');
+  const weixinImportArea = $('#weixinImportArea'), pasteBox = $('#pasteBox');
+  const cancelPasteBtn = $('#cancelPasteBtn'), confirmPasteBtn = $('#confirmPasteBtn');
 
   let rotation = 0;
   let isFlipping = false, isCharging = false;
@@ -673,10 +704,8 @@
     function animate(time) {
       const elapsed = time - startTime;
       const progress = Math.min(elapsed / duration, 1);
-      
       const easeOut = 1 - Math.pow(1 - progress, 4);
       const currentRotation = startRotation + (rotation - startRotation) * easeOut;
-      
       coin.style.transform = `rotateY(${currentRotation}deg)`;
 
       if (progress < 1) {
@@ -837,84 +866,122 @@
     state.almanacEnabled = almanacToggle.checked; saveState(); loadAlmanac();
   });
 
-  /* ================= 新增：数据导出/导入逻辑 ================= */
+  /* ================= 数据导出/导入逻辑 ================= */
 
   // 导出数据
   exportBtn.addEventListener('click', () => {
-    // 将当前所有 state 打包
-    const dataStr = JSON.stringify(state, null, 2);
-    const blob = new Blob([dataStr], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
+    const dataStr = JSON.stringify(state); // 去掉无用的空格换行，减小体积
     
-    // 生成带日期的文件名
-    const d = new Date();
-    const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-    
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `decision-coin-backup-${dateStr}.json`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    if (isWeixin) {
+      // 微信环境：复制到剪贴板
+      const textArea = document.createElement('textarea');
+      textArea.value = dataStr;
+      textArea.style.position = 'fixed';
+      textArea.style.opacity = '0';
+      document.body.appendChild(textArea);
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        alert('✅ 备份数据已复制！\n\n因为微信不支持直接下载文件，请找好友或“文件传输助手”，将内容粘贴发送保存。以后换手机恢复时，复制那段文字即可。');
+      } catch (err) {
+        alert('复制失败，请重试或使用外部浏览器导出。');
+      }
+      document.body.removeChild(textArea);
+    } else {
+      // 浏览器环境：正常下载文件
+      const blob = new Blob([dataStr], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      
+      const d = new Date();
+      const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+      
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `decision-coin-backup-${dateStr}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
   });
 
-  // 触发导入文件选择
+  // 触发导入
   importBtn.addEventListener('click', () => {
-    importFile.click();
+    if (isWeixin) {
+      // 微信环境：显示文本粘贴框
+      weixinImportArea.style.display = 'block';
+      pasteBox.value = '';
+      pasteBox.focus();
+    } else {
+      // 浏览器环境：调起文件选择
+      importFile.click();
+    }
   });
 
-  // 处理导入的文件
+  // 微信内：取消粘贴
+  cancelPasteBtn.addEventListener('click', () => {
+    weixinImportArea.style.display = 'none';
+  });
+
+  // 微信内：确认恢复
+  confirmPasteBtn.addEventListener('click', () => {
+    const val = pasteBox.value.trim();
+    if (!val) { alert('请先粘贴备份文本！'); return; }
+    processImportData(val);
+  });
+
+  // 浏览器内：处理导入的文件
   importFile.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
 
     const reader = new FileReader();
     reader.onload = (evt) => {
-      try {
-        const importedData = JSON.parse(evt.target.result);
-        
-        // 简单的数据校验
-        if (!importedData.frontText || !Array.isArray(importedData.history)) {
-          alert('导入失败：文件格式不正确或数据已损坏。');
-          return;
-        }
-
-        if (!confirm('导入将覆盖当前所有的文案、图片和历史记录，确定继续吗？')) {
-          return;
-        }
-
-        // 覆盖 state
-        state.question = importedData.question || '';
-        state.frontText = importedData.frontText;
-        state.backText = importedData.backText;
-        state.frontImg = importedData.frontImg || null;
-        state.backImg = importedData.backImg || null;
-        state.almanacEnabled = typeof importedData.almanacEnabled === 'boolean' ? importedData.almanacEnabled : true;
-        state.history = importedData.history.slice(0, MAX_HISTORY);
-
-        // 更新 UI 输入框
-        questionInput.value = state.question;
-        frontText.value = state.frontText;
-        backText.value = state.backText;
-        almanacToggle.checked = state.almanacEnabled;
-
-        // 重新渲染所有内容
-        renderCoin();
-        renderHistory();
-        loadAlmanac();
-        saveState();
-
-        alert('🎉 数据导入成功！');
-      } catch (err) {
-        console.error(err);
-        alert('导入失败：无法解析该文件，请确保选择的是有效的 JSON 备份文件。');
-      } finally {
-        e.target.value = ''; // 清空 input，允许重复导入同一个文件
-      }
+      processImportData(evt.target.result);
+      e.target.value = ''; // 清空 input，允许重复导入同一个文件
     };
     reader.readAsText(file);
   });
+
+  // 核心恢复逻辑
+  function processImportData(jsonString) {
+    try {
+      const importedData = JSON.parse(jsonString);
+      
+      if (!importedData.frontText || !Array.isArray(importedData.history)) {
+        alert('恢复失败：数据格式不正确或已损坏。');
+        return;
+      }
+
+      if (!confirm('恢复将覆盖当前所有的文案、图片和历史记录，确定继续吗？')) {
+        return;
+      }
+
+      state.question = importedData.question || '';
+      state.frontText = importedData.frontText;
+      state.backText = importedData.backText;
+      state.frontImg = importedData.frontImg || null;
+      state.backImg = importedData.backImg || null;
+      state.almanacEnabled = typeof importedData.almanacEnabled === 'boolean' ? importedData.almanacEnabled : true;
+      state.history = importedData.history.slice(0, MAX_HISTORY);
+
+      questionInput.value = state.question;
+      frontText.value = state.frontText;
+      backText.value = state.backText;
+      almanacToggle.checked = state.almanacEnabled;
+
+      renderCoin();
+      renderHistory();
+      loadAlmanac();
+      saveState();
+
+      weixinImportArea.style.display = 'none'; // 隐藏输入框
+      alert('🎉 数据恢复成功！');
+    } catch (err) {
+      console.error(err);
+      alert('恢复失败：无法解析该数据，请确保内容完整无误。');
+    }
+  }
 
   /* ========================================================= */
 
