@@ -740,7 +740,7 @@
     saveState(); renderHistory();
   }
 
-  /* ================= 核心：Canvas 生成分享卡片 (大图模式) ================= */
+  /* ================= 核心：Canvas 生成分享卡片 ================= */
   genShareBtn.addEventListener('click', () => {
     if (!currentShareData) {
       showCustomAlert('请先抛掷一次硬币，才能生成分享卡片哦！');
@@ -827,40 +827,39 @@
 
     let contentStartY = 220; 
 
-    // 3. 如果有图片，在卡片顶部绘制大横幅图片
+    // 3. 👇 恢复为圆圈头像逻辑
     if (bgImage) {
-      const imgW = cardW - 60;
-      const imgH = 280;
-      const imgX = cardX + 30;
-      const imgY = cardY + 30;
-
+      const avatarRadius = 65;
+      const avatarX = width / 2;
+      const avatarY = cardY + 100; 
+      
       ctx.save();
       ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(imgX, imgY, imgW, imgH, 16);
-      } else {
-        ctx.rect(imgX, imgY, imgW, imgH);
-      }
-      ctx.clip();
-
-      // 计算 Cover 铺满尺寸
-      const scale = Math.max(imgW / bgImage.width, imgH / bgImage.height);
+      ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+      ctx.clip(); 
+      
+      // 计算中心点 cover 填充
+      const scale = Math.max((avatarRadius * 2) / bgImage.width, (avatarRadius * 2) / bgImage.height);
       const dw = bgImage.width * scale;
       const dh = bgImage.height * scale;
-      const dx = imgX + (imgW - dw) / 2;
-      const dy = imgY + (imgH - dh) / 2;
-
+      const dx = avatarX - dw / 2;
+      const dy = avatarY - dh / 2;
+      
       ctx.drawImage(bgImage, dx, dy, dw, dh);
       ctx.restore();
 
-      // 图片底部加一点点阴影过渡
-      const shadowGrad = ctx.createLinearGradient(0, imgY + imgH - 60, 0, imgY + imgH);
-      shadowGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      shadowGrad.addColorStop(1, 'rgba(0,0,0,0.05)');
-      ctx.fillStyle = shadowGrad;
-      ctx.fillRect(imgX, imgY + imgH - 60, imgW, 60);
-
-      contentStartY = imgY + imgH + 70; // 文本下移
+      // 给头像加个白边和淡淡的阴影
+      ctx.beginPath();
+      ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.shadowColor = 'rgba(0,0,0,0.15)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 5;
+      ctx.stroke();
+      ctx.shadowColor = 'transparent'; // 重置阴影
+      
+      contentStartY = 360; 
     }
 
     // 4. 顶部大标题 (卡片外)
@@ -878,18 +877,18 @@
     ctx.fillStyle = '#5a5146';
     ctx.font = '28px sans-serif';
     const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
-    ctx.fillText(qText, width / 2, contentStartY + 55);
+    ctx.fillText(qText, width / 2, contentStartY + 60);
 
     // 7. 结果
     ctx.fillStyle = '#2b2620';
-    ctx.font = 'bold 76px sans-serif';
-    ctx.fillText(currentShareData.result, width / 2, contentStartY + 145);
+    ctx.font = 'bold 80px sans-serif';
+    ctx.fillText(currentShareData.result, width / 2, contentStartY + 160);
 
     // 8. 励志框
     const quoteBoxX = 100;
-    const quoteBoxY = contentStartY + 190; 
+    const quoteBoxY = contentStartY + 220; 
     const quoteBoxW = 550;
-    const quoteBoxH = 160;
+    const quoteBoxH = 180;
     ctx.fillStyle = '#e6f2ed';
     ctx.beginPath();
     if (ctx.roundRect) {
@@ -901,11 +900,11 @@
 
     // 9. 语录文字
     ctx.fillStyle = '#2f6f5e';
-    ctx.font = '26px sans-serif';
+    ctx.font = '28px sans-serif';
     const quoteStr = currentShareData.quote;
     const words = quoteStr.split('');
     let line = '';
-    let lineY = quoteBoxY + 55;
+    let lineY = quoteBoxY + 60;
     
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n];
@@ -913,7 +912,7 @@
       if (metrics.width > quoteBoxW - 60 && n > 0) {
         ctx.fillText(line, width / 2, lineY);
         line = words[n];
-        lineY += 40;
+        lineY += 44;
       } else {
         line = testLine;
       }
@@ -936,8 +935,15 @@
   }
 
 
+  // 优化报错逻辑
   function compressImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
+      // 针对非标准格式（如 HEIC）做预处理提示
+      if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
+        reject(new Error('该图片是苹果的 HEIC 格式，浏览器不支持直接读取。请在相册中截图，或转为 JPG 格式后重试。'));
+        return;
+      }
+
       const url = URL.createObjectURL(file), img = new Image();
       img.onload = () => {
         try {
@@ -951,7 +957,10 @@
           resolve(canvas.toDataURL('image/jpeg', quality));
         } catch (err) { reject(err); } finally { URL.revokeObjectURL(url); }
       };
-      img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片加载失败')); };
+      img.onerror = () => { 
+        URL.revokeObjectURL(url); 
+        reject(new Error('系统无法解析此图片。可能原因：1. 图片格式不支持（如 WebP/HEIC）；2. 图片文件已损坏；3. 图片在云端未下载完整。请尝试截图后再上传。')); 
+      };
       img.src = url;
     });
   }
@@ -963,7 +972,10 @@
       const data = await compressImage(file, 512, 0.85);
       if (side === 'front') state.frontImg = data; else state.backImg = data;
       renderCoin(); saveState();
-    } catch (e) { showCustomAlert('图片读取失败，请换一张试试'); }
+    } catch (e) { 
+      // 显示详细的失败原因
+      showCustomAlert('图片读取失败：\n\n' + e.message); 
+    }
   }
 
   let startX = 0, startY = 0, isCancelled = false;
