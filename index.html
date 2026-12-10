@@ -250,9 +250,13 @@
     background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
   }
 
+  /* 👇 关键：给分享出来的图片开绿灯，允许长按保存 */
   .share-img-box {
     width: 100%; max-width: 340px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     display: block; margin-bottom: 20px;
+    -webkit-touch-callout: default !important;
+    -webkit-user-select: auto !important;
+    user-select: auto !important;
   }
   .share-tip-text { color: #fff; font-size: 14px; text-align: center; margin-bottom: 20px; font-weight: 500; }
   .close-share-btn {
@@ -826,7 +830,7 @@
 
     let contentStartY = 220; 
 
-    // 3. 👇 宽幅矩形图片（完美的方形横幅）
+    // 3. 宽幅矩形图片
     if (bgImage) {
       const imgW = cardW - 60;
       const imgH = 280;
@@ -924,11 +928,24 @@
     ctx.font = '24px sans-serif';
     ctx.fillText('—— 来自「电子决策币」', width / 2, 960);
 
-    // 11. 生成图片 
+    // 11. 生成图片 (微信专用安全模式：用 toBlob 替代 toDataURL)
     try {
-      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
-      document.getElementById('shareImage').src = dataUrl;
-      document.getElementById('shareModal').style.display = 'flex';
+      if (canvas.toBlob) {
+        canvas.toBlob(function(blob) {
+          if (!blob) {
+            showCustomAlert('微信生成图片失败：可能是内存不足。');
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          document.getElementById('shareImage').src = url;
+          document.getElementById('shareModal').style.display = 'flex';
+        }, 'image/jpeg', 0.85);
+      } else {
+        // 极极极老版本兜底
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+        document.getElementById('shareImage').src = dataUrl;
+        document.getElementById('shareModal').style.display = 'flex';
+      }
     } catch (e) {
       showCustomAlert('图片生成受限（跨域），请尝试清除自定义图片后重试。');
     }
