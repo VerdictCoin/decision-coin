@@ -797,7 +797,6 @@
       
       ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
       
-      // 全屏遮罩稍微加深一点，让前景卡片更突出
       ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
       ctx.fillRect(0, 0, width, height);
     } else {
@@ -827,7 +826,7 @@
 
     let contentStartY = 220; 
 
-    // 3. 👇 恢复为圆圈头像逻辑
+    // 3. 圆圈头像
     if (bgImage) {
       const avatarRadius = 65;
       const avatarX = width / 2;
@@ -838,7 +837,6 @@
       ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
       ctx.clip(); 
       
-      // 计算中心点 cover 填充
       const scale = Math.max((avatarRadius * 2) / bgImage.width, (avatarRadius * 2) / bgImage.height);
       const dw = bgImage.width * scale;
       const dh = bgImage.height * scale;
@@ -848,7 +846,6 @@
       ctx.drawImage(bgImage, dx, dy, dw, dh);
       ctx.restore();
 
-      // 给头像加个白边和淡淡的阴影
       ctx.beginPath();
       ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
       ctx.strokeStyle = '#ffffff';
@@ -857,7 +854,7 @@
       ctx.shadowBlur = 10;
       ctx.shadowOffsetY = 5;
       ctx.stroke();
-      ctx.shadowColor = 'transparent'; // 重置阴影
+      ctx.shadowColor = 'transparent'; 
       
       contentStartY = 360; 
     }
@@ -935,33 +932,52 @@
   }
 
 
-  // 优化报错逻辑
+  // 👇 核心修改区：使用 FileReader 替代 createObjectURL，极大提升微信端兼容性，并加入大小判断
   function compressImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
-      // 针对非标准格式（如 HEIC）做预处理提示
+      // 如果文件太大（超过8MB），直接提示，防止浏览器内存溢出崩溃
+      if (file.size > 8 * 1024 * 1024) {
+        reject(new Error('图片文件过大（超过 8MB）。请使用手机截图，或者用微信发送时勾选“压缩”，然后再重新上传。'));
+        return;
+      }
+
       if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
         reject(new Error('该图片是苹果的 HEIC 格式，浏览器不支持直接读取。请在相册中截图，或转为 JPG 格式后重试。'));
         return;
       }
 
-      const url = URL.createObjectURL(file), img = new Image();
-      img.onload = () => {
-        try {
-          const scale = Math.min(1, maxSize / Math.max(img.naturalWidth, img.naturalHeight));
-          const w = Math.max(1, Math.round(img.naturalWidth * scale)), h = Math.max(1, Math.round(img.naturalHeight * scale));
-          const canvas = document.createElement('canvas');
-          canvas.width = w; canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-          ctx.drawImage(img, 0, 0, w, h);
-          resolve(canvas.toDataURL('image/jpeg', quality));
-        } catch (err) { reject(err); } finally { URL.revokeObjectURL(url); }
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const dataUrl = e.target.result;
+        const img = new Image();
+        
+        img.onload = () => {
+          try {
+            const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
+            const w = Math.max(1, Math.round(img.width * scale));
+            const h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas');
+            canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) { 
+            reject(new Error('压缩图片出错：' + err.message)); 
+          }
+        };
+        
+        img.onerror = () => {
+          reject(new Error('系统无法解码这张图片的格式。这通常是因为图片是特殊的 WebP/HEIC 等格式。\n\n👉 最简单的解决办法：请将这张图片在相册里截图，然后上传截图即可。'));
+        };
+        img.src = dataUrl;
       };
-      img.onerror = () => { 
-        URL.revokeObjectURL(url); 
-        reject(new Error('系统无法解析此图片。可能原因：1. 图片格式不支持（如 WebP/HEIC）；2. 图片文件已损坏；3. 图片在云端未下载完整。请尝试截图后再上传。')); 
+      
+      reader.onerror = () => {
+        reject(new Error('读取文件失败，图片可能已损坏，或者图片还在云端没有下载完。'));
       };
-      img.src = url;
+      
+      reader.readAsDataURL(file);
     });
   }
 
@@ -973,8 +989,7 @@
       if (side === 'front') state.frontImg = data; else state.backImg = data;
       renderCoin(); saveState();
     } catch (e) { 
-      // 显示详细的失败原因
-      showCustomAlert('图片读取失败：\n\n' + e.message); 
+      showCustomAlert(e.message); 
     }
   }
 
