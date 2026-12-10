@@ -21,7 +21,6 @@
     -webkit-user-select: none;
     user-select: none;
   }
-  /* 强化输入框的选中和长按权限 */
   input, textarea {
     -webkit-user-select: text !important;
     user-select: text !important;
@@ -322,6 +321,31 @@
   }
 
   .foot { text-align: center; font-size: 12px; color: #a79c8a; margin-top: 18px; line-height: 1.6; }
+
+  /* 👇 新增：自定义弹窗样式，替代原生 alert */
+  .custom-alert-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.4); z-index: 9999;
+    display: flex; justify-content: center; align-items: center;
+  }
+  .custom-alert-box {
+    background: #fff; border-radius: 14px; width: 300px;
+    padding: 24px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+    animation: popIn 0.2s ease-out;
+  }
+  @keyframes popIn {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .custom-alert-content { 
+    font-size: 15px; line-height: 1.6; margin-bottom: 24px; 
+    color: var(--ink); text-align: left; white-space: pre-wrap;
+  }
+  .custom-alert-btn {
+    width: 100%; padding: 12px; border-radius: 10px; border: none;
+    background: var(--primary); color: #fff; font-size: 16px; font-weight: 700;
+    cursor: pointer;
+  }
 </style>
 </head>
 <body>
@@ -417,7 +441,6 @@
       </div>
 
       <div class="import-area" id="importArea">
-        <!-- 新增：一键粘贴按钮，解决微信里长按没反应的问题 -->
         <button id="pasteFromClipboardBtn" type="button" class="mini" style="width:100%; margin-bottom:8px; padding:10px; background:#f0f7f4; color:#2f6f5e; border-color:#bcd9cf; font-weight:700;">📋 一键粘贴剪贴板内容</button>
         
         <textarea id="pasteBox" placeholder="若上方按钮无效，请长按此处手动粘贴备份文本"></textarea>
@@ -434,10 +457,27 @@
   <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机 (50% / 50%)。</p></footer>
 </div>
 
+<!-- 👇 新增：自定义弹窗 HTML 结构 -->
+<div id="customAlert" class="custom-alert-overlay" style="display: none;">
+  <div class="custom-alert-box">
+    <div class="custom-alert-content" id="customAlertText"></div>
+    <button class="custom-alert-btn" id="customAlertBtn">确定</button>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.3/lunar.js"></script>
 <script>
 (function () {
   'use strict';
+
+  // --- 自定义弹窗逻辑替换 alert ---
+  function showCustomAlert(msg) {
+    document.getElementById('customAlertText').innerText = msg;
+    document.getElementById('customAlert').style.display = 'flex';
+  }
+  document.getElementById('customAlertBtn').addEventListener('click', () => {
+    document.getElementById('customAlert').style.display = 'none';
+  });
 
   const KEY = 'decision-coin-v6';
   const MAX_HISTORY = 100;
@@ -517,7 +557,6 @@
     return JSON.parse(storedQuotes);
   }
 
-  // 修复：放过 input 和 textarea，不再拦截它们的长按菜单
   document.addEventListener('contextmenu', e => {
     const tag = e.target.tagName.toLowerCase();
     if (tag !== 'input' && tag !== 'textarea') {
@@ -603,7 +642,7 @@
   }
   function saveState() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } 
-    catch (e) { alert('保存失败：本地存储空间不足，请换一张小一点的图片。'); }
+    catch (e) { showCustomAlert('保存失败：本地存储空间不足，请换一张小一点的图片。'); }
   }
   function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 400); }
   function loadState() {
@@ -788,12 +827,12 @@
 
   async function handleFile(file, side) {
     if (!file) return;
-    if (!file.type.startsWith('image/')) { alert('请选择图片文件'); return; }
+    if (!file.type.startsWith('image/')) { showCustomAlert('请选择图片文件'); return; }
     try {
       const data = await compressImage(file, 512, 0.85);
       if (side === 'front') state.frontImg = data; else state.backImg = data;
       renderCoin(); saveState();
-    } catch (e) { alert('图片读取失败，请换一张试试'); }
+    } catch (e) { showCustomAlert('图片读取失败，请换一张试试'); }
   }
 
   let startX = 0, startY = 0, isCancelled = false;
@@ -902,9 +941,9 @@
       textArea.select();
       try {
         document.execCommand('copy');
-        alert('✅ 文字记录已复制！\n\n微信内不支持备份图片。如需完整备份（包含图片），请点击右上角“在浏览器中打开”后再导出。');
+        showCustomAlert('✅ 文字记录已复制！\n\n微信内不支持备份图片。如需完整备份（包含图片），请点击右上角“在浏览器中打开”后再导出。');
       } catch (err) {
-        alert('复制失败，请重试或使用外部浏览器导出。');
+        showCustomAlert('复制失败，请重试或使用外部浏览器导出。');
       }
       document.body.removeChild(textArea);
     } else {
@@ -930,7 +969,6 @@
     importArea.style.display = 'block';
     pasteBox.value = '';
     
-    // 只有在非微信环境下，才显示“从文件导入”按钮
     if (!isWeixin) {
       selectFileBtn.style.display = 'block';
     } else {
@@ -944,14 +982,13 @@
       const text = await navigator.clipboard.readText();
       if (text) {
         pasteBox.value = text;
-        // 自动确认恢复（可选，如果没有密码之类的数据，可以直接尝试解析）
-        // processImportData(text); 
+        showCustomAlert('✅ 剪贴板内容已填入！请点击“确认恢复”。');
       } else {
-        alert('剪贴板中没有内容');
+        showCustomAlert('剪贴板中没有内容');
       }
     } catch (err) {
       console.warn('读取剪贴板失败:', err);
-      alert('微信里无法自动读取剪贴板，请长按下方文本框尝试手动粘贴。');
+      showCustomAlert('微信里无法自动读取剪贴板，请长按下方文本框尝试手动粘贴。');
     }
   });
 
@@ -963,7 +1000,7 @@
   // 确认文本恢复
   confirmPasteBtn.addEventListener('click', () => {
     const val = pasteBox.value.trim();
-    if (!val) { alert('请先粘贴备份文本！'); return; }
+    if (!val) { showCustomAlert('请先粘贴备份文本！'); return; }
     processImportData(val);
   });
 
@@ -991,7 +1028,7 @@
       const importedData = JSON.parse(jsonString);
       
       if (!importedData.frontText || !Array.isArray(importedData.history)) {
-        alert('恢复失败：数据格式不正确或已损坏。');
+        showCustomAlert('恢复失败：数据格式不正确或已损坏。');
         return;
       }
 
@@ -1019,10 +1056,10 @@
       saveState();
 
       importArea.style.display = 'none';
-      alert('🎉 数据恢复成功！');
+      showCustomAlert('🎉 数据恢复成功！');
     } catch (err) {
       console.error(err);
-      alert('恢复失败：无法解析该数据，请确保内容完整无误。');
+      showCustomAlert('恢复失败：无法解析该数据，请确保内容完整无误。');
     }
   }
 
