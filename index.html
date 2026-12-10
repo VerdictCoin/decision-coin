@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>电子决策币</title>
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#f2ede3">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="决策币">
+<link rel="apple-touch-icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48Y2lyY2xlIGN4PSI1MCIgY3k9IjUwIiByPSI0NSIgZmlsbD0iI2UwYzI1YyIgc3Ryb2tlPSIjYjg5MTJiIiBzdHJva2Utd2lkdGg9IjUiLz48dGV4dCB4PSI1MCIgeT0iNjAiIGZvbnQtc2l6ZT0iNDAiIHRleHQtYW5jaG9yPSJtaWRkbGUiIGZpbGw9IiM0YTM3MDgiIGZvbnQtd2VpZ2h0PSJib2xkIj5ZPC90ZXh0Pjwvc3ZnPg==">
 <style>
   :root {
     --ink: #2b2620;
@@ -38,8 +44,22 @@
     -webkit-tap-highlight-color: transparent;
   }
   .app { max-width: 440px; margin: 0 auto; }
+
+  /* 顶部模式切换 */
+  .mode-tabs {
+    display: flex; background: #e8e1d4; border-radius: 12px; padding: 4px; margin-bottom: 16px;
+  }
+  .mode-tab {
+    flex: 1; text-align: center; padding: 10px 0; border-radius: 8px;
+    font-size: 15px; font-weight: 700; color: var(--muted); cursor: pointer;
+    transition: all 0.3s;
+  }
+  .mode-tab.active {
+    background: #fff; color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+  }
+
   .head { text-align: center; margin-bottom: 16px; }
-  .head h1 { font-size: 22px; letter-spacing: .04em; margin: 0 0 6px; }
+  .head h1 { font-size: 22px; letter-spacing: .04em; margin: 0; }
 
   .almanac-bar {
     background: #fff; border: 1px solid var(--line); border-radius: 12px;
@@ -56,7 +76,8 @@
 
   .question-wrap {
     background: #fff; border: 1px solid var(--line); border-radius: 12px;
-    padding: 12px 16px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    padding: 12px 16px; margin-bottom: 32px;
+    box-shadow: 0 4px 12px rgba(0,0,0,.02);
     transition: opacity 0.3s;
   }
   .question-wrap input {
@@ -64,6 +85,7 @@
   }
   .question-wrap input::placeholder { color: #b3a99a; }
 
+  /* 硬币区 */
   .stage {
     position: relative; height: 240px; display: grid; place-items: center;
     perspective: 1200px; margin: 10px 0;
@@ -116,6 +138,34 @@
     background: linear-gradient(transparent, rgba(0,0,0,.72)); text-shadow: 0 1px 3px rgba(0,0,0,.6);
   }
 
+  /* 转盘区 */
+  .wheel-stage {
+    position: relative; display: flex; justify-content: center; align-items: center;
+    margin: 20px 0 30px; flex-direction: column;
+  }
+  .wheel-container {
+    position: relative; width: 240px; height: 240px;
+    margin-top: 10px;
+  }
+  #wheelCanvas {
+    width: 100%; height: 100%; border-radius: 50%;
+    box-shadow: 0 10px 25px rgba(0,0,0,0.15), inset 0 0 0 8px #fff, inset 0 0 0 10px #e8e1d4;
+  }
+  .wheel-pointer {
+    position: absolute; top: -12px; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 16px solid transparent; border-right: 16px solid transparent;
+    border-top: 28px solid var(--danger); z-index: 10;
+    filter: drop-shadow(0 4px 4px rgba(0,0,0,0.3));
+  }
+  .wheel-spin-btn {
+    margin-top: 40px;
+    background: var(--primary); color: #fff; border: none;
+    padding: 14px 40px; border-radius: 999px; font-size: 16px; font-weight: 700;
+    box-shadow: 0 4px 12px rgba(47,111,94,.3); cursor: pointer;
+    transition: transform 0.1s; z-index: 10;
+  }
+  .wheel-spin-btn:active { transform: scale(0.95); }
+
   .charge-bar-wrap {
     width: 60%; height: 4px; background: #e8e1d4; border-radius: 2px;
     margin: 0 auto 8px; overflow: hidden; opacity: 0; transition: opacity 0.2s;
@@ -127,8 +177,9 @@
   .charge-bar.auspicious { background: var(--auspicious); }
   .charge-bar.inauspicious { background: var(--inauspicious); }
 
+  /* 时辰提示 */
   .hour-info {
-    text-align: center; font-size: 13px; margin-bottom: 10px; min-height: 20px;
+    text-align: center; font-size: 13px; margin-top: 10px; margin-bottom: 20px;
     display: flex; justify-content: center; align-items: center; gap: 6px;
   }
   .hour-info .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
@@ -136,14 +187,14 @@
   .hour-info .badge.凶 { background: #fbeae7; color: var(--inauspicious); }
   .hour-info .tian-shen { font-size: 11px; color: #a79c8a; }
 
-  .tip { text-align: center; font-size: 13px; color: #a79c8a; margin-bottom: 20px; }
+  .tip { text-align: center; font-size: 13px; color: #a79c8a; margin-bottom: 24px; }
 
-  .result-box { text-align: center; margin: 10px 0 20px; min-height: 90px; }
+  .result-box { text-align: center; margin: 24px 0 20px; min-height: 90px; }
   .result {
     font-size: 15px; color: #5a5146; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s;
   }
   .result.show { opacity: 1; transform: none; }
-  .result strong { color: var(--ink); font-size: 24px; display: inline-block; margin-top: 6px; }
+  .result strong { color: var(--ink); font-size: 26px; display: inline-block; margin-top: 8px; }
   .result .q-text { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
   
   .motivation {
@@ -198,6 +249,13 @@
   button.mini.danger { color: var(--danger); border-color: #edd3cd; }
   hr { border: none; border-top: 1px dashed #eee7db; margin: 16px 0; }
 
+  .wheel-options-list { list-style: none; padding: 0; margin: 0 0 12px; }
+  .wheel-options-list li {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 8px 12px; background: #fdfbf7; border: 1px solid #eee; border-radius: 8px; margin-bottom: 6px; font-size: 14px;
+  }
+  .wheel-options-list li button { background: none; border: none; color: var(--danger); cursor: pointer; font-size: 16px; }
+
   .history { list-style: none; margin: 0 0 12px; padding: 0; max-height: 260px; overflow-y: auto; }
   .history li { display: flex; flex-direction: column; gap: 4px; font-size: 13px; padding: 10px 0; border-bottom: 1px dashed #eee7db; }
   .history li:last-child { border-bottom: none; }
@@ -211,17 +269,13 @@
   .backup-actions { display: flex; gap: 8px; margin-top: 12px; border-top: 1px dashed #eee7db; padding-top: 12px; }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
-  .share-action-area {
-    margin-bottom: 12px; display: none;
-    animation: fadeIn 0.4s;
-  }
+  .share-action-area { margin-bottom: 12px; display: none; animation: fadeIn 0.4s; }
   .share-action-area.show { display: block; }
   .share-btn {
     width: 100%; padding: 14px; background: var(--primary); color: #fff;
     border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
     cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
-    box-shadow: 0 4px 12px rgba(47,111,94,.25);
-    transition: transform 0.1s;
+    box-shadow: 0 4px 12px rgba(47,111,94,.25); transition: transform 0.1s;
   }
   .share-btn:active { transform: scale(0.98); }
 
@@ -235,8 +289,7 @@
 
   .custom-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 9999;
-    display: flex; justify-content: center; align-items: center; flex-direction: column; padding: 20px;
-    animation: popIn 0.2s ease-out;
+    display: flex; justify-content: center; align-items: center; flex-direction: column; padding: 20px; animation: popIn 0.2s ease-out;
   }
   @keyframes popIn { 0% { opacity: 0; } 100% { opacity: 1; } }
   
@@ -250,15 +303,12 @@
     background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
   }
 
-  /* 👇 关键：给分享出来的图片开绿灯，允许长按保存 */
   .share-img-box {
     width: 100%; max-width: 340px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
-    display: block; margin-bottom: 20px;
-    -webkit-touch-callout: default !important;
-    -webkit-user-select: auto !important;
-    user-select: auto !important;
+    display: block; margin-bottom: 10px; -webkit-touch-callout: default !important;
   }
-  .share-tip-text { color: #fff; font-size: 14px; text-align: center; margin-bottom: 20px; font-weight: 500; }
+  .share-tip-text { color: #fff; font-size: 16px; text-align: center; margin-bottom: 15px; font-weight: 500; }
+  .share-bottom-tip { color: rgba(255,255,255,0.8); font-size: 13px; text-align: center; margin-bottom: 20px; }
   .close-share-btn {
     background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.5);
     padding: 10px 30px; border-radius: 999px; font-size: 14px; cursor: pointer;
@@ -267,7 +317,14 @@
 </head>
 <body>
 <div class="app">
-  <header class="head"><h1>电子决策币</h1></header>
+  
+  <!-- 顶部模式切换 -->
+  <div class="mode-tabs" id="modeTabs">
+    <div class="mode-tab active" data-mode="coin">🪙 硬币</div>
+    <div class="mode-tab" data-mode="wheel">🎡 转盘</div>
+  </div>
+
+  <header class="head"><h1 id="appTitle">电子决策币</h1></header>
 
   <div class="almanac-bar" id="almanacBar" hidden>
     <div class="almanac-row"><span class="label">今日宜：</span><span class="yi" id="almanacYi">-</span></div>
@@ -279,27 +336,39 @@
     <input id="questionInput" type="text" maxlength="40" placeholder="你在纠结什么问题？（选填）">
   </div>
 
-  <section class="stage" id="stage">
-    <div class="coin-shadow" id="coinShadow" aria-hidden="true"></div>
-    <div class="coin" id="coin" role="button" tabindex="0">
-      <div class="face front">
-        <div class="face-inner metal" id="innerFront">
-          <img id="imgFront" alt="">
-          <span class="label" id="labelFront">Yes</span>
+  <div id="coinSection">
+    <section class="stage" id="stage">
+      <div class="coin-shadow" id="coinShadow" aria-hidden="true"></div>
+      <div class="coin" id="coin" role="button" tabindex="0">
+        <div class="face front">
+          <div class="face-inner metal" id="innerFront">
+            <img id="imgFront" alt="">
+            <span class="label" id="labelFront">Yes</span>
+          </div>
+        </div>
+        <div class="face back">
+          <div class="face-inner metal" id="innerBack">
+            <img id="imgBack" alt="">
+            <span class="label" id="labelBack">No</span>
+          </div>
         </div>
       </div>
-      <div class="face back">
-        <div class="face-inner metal" id="innerBack">
-          <img id="imgBack" alt="">
-          <span class="label" id="labelBack">No</span>
-        </div>
-      </div>
-    </div>
-  </section>
+    </section>
+    <div class="charge-bar-wrap" id="chargeBarWrap"><div class="charge-bar" id="chargeBar"></div></div>
+    <div class="tip" id="tipText">长按硬币蓄力，松手抛掷</div>
+  </div>
 
-  <div class="charge-bar-wrap" id="chargeBarWrap"><div class="charge-bar" id="chargeBar"></div></div>
+  <div id="wheelSection" style="display:none;">
+    <div class="wheel-stage">
+      <div class="wheel-container">
+        <div class="wheel-pointer"></div>
+        <canvas id="wheelCanvas" width="500" height="500"></canvas>
+      </div>
+      <button class="wheel-spin-btn" id="spinWheelBtn">开始旋转</button>
+    </div>
+  </div>
+
   <div class="hour-info" id="hourInfo"></div>
-  <div class="tip" id="tipText">长按硬币蓄力，松手抛掷</div>
 
   <div class="result-box">
     <div class="result" id="result" aria-live="polite"></div>
@@ -313,35 +382,50 @@
   </div>
 
   <details class="panel" id="settingsPanel">
-    <summary>🎨 自定义硬币</summary>
+    <summary>🎨 自定义</summary>
     <div class="panel-body">
       <div class="field">
         <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
-          <input type="checkbox" id="almanacToggle" checked style="width:auto;"> 启用黄历提示
+          <input type="checkbox" id="almanacToggle" checked style="width:auto;"> 启用黄历提示（仅硬币模式）
         </label>
       </div>
       <hr>
-      <div class="field"><label>正面文案</label><input id="frontText" type="text" maxlength="24" placeholder="例如：Yes"></div>
-      <div class="field"><label>反面文案</label><input id="backText" type="text" maxlength="24" placeholder="例如：No"></div>
-      <hr>
-      <div class="field">
-        <label>正面图片（可选）</label>
-        <div class="file-row">
-          <label class="file-btn">选择图片 <input id="frontFile" type="file" accept="image/*" hidden></label>
-          <img id="frontPreview" class="preview" hidden alt="正图">
-          <button type="button" class="mini" data-clear="front">清除</button>
+      <div id="coinSettings">
+        <div class="field"><label>正面文案</label><input id="frontText" type="text" maxlength="24" placeholder="例如：Yes"></div>
+        <div class="field"><label>反面文案</label><input id="backText" type="text" maxlength="24" placeholder="例如：No"></div>
+        <hr>
+        <div class="field">
+          <label>正面图片（可选）</label>
+          <div class="file-row">
+            <label class="file-btn">选择图片 <input id="frontFile" type="file" accept="image/*" hidden></label>
+            <img id="frontPreview" class="preview" hidden alt="正图">
+            <button type="button" class="mini" data-clear="front">清除</button>
+          </div>
         </div>
-      </div>
-      <div class="field">
-        <label>反面图片（可选）</label>
-        <div class="file-row">
-          <label class="file-btn">选择图片 <input id="backFile" type="file" accept="image/*" hidden></label>
-          <img id="backPreview" class="preview" hidden alt="反图">
-          <button type="button" class="mini" data-clear="back">清除</button>
+        <div class="field">
+          <label>反面图片（可选）</label>
+          <div class="file-row">
+            <label class="file-btn">选择图片 <input id="backFile" type="file" accept="image/*" hidden></label>
+            <img id="backPreview" class="preview" hidden alt="反图">
+            <button type="button" class="mini" data-clear="back">清除</button>
+          </div>
         </div>
+        <hr>
+        <button id="resetBtn" type="button" class="mini danger">恢复默认硬币</button>
       </div>
-      <hr>
-      <button id="resetBtn" type="button" class="mini danger">恢复默认硬币</button>
+
+      <div id="wheelSettings" style="display:none;">
+        <div class="field">
+          <label>添加转盘选项（最多 8 个）</label>
+          <div style="display:flex; gap:8px;">
+            <input id="wheelOptionInput" type="text" maxlength="10" placeholder="例如：吃火锅">
+            <button id="addWheelOptionBtn" type="button" class="mini" style="padding:0 16px; background:var(--primary); color:#fff; border:none;">添加</button>
+          </div>
+        </div>
+        <ul class="wheel-options-list" id="wheelOptionsList"></ul>
+        <button id="resetWheelBtn" type="button" class="mini danger">恢复默认选项</button>
+      </div>
+
     </div>
   </details>
 
@@ -373,7 +457,7 @@
     <button class="share-btn" id="genShareBtn">📸 生成专属分享卡片</button>
   </div>
 
-  <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机 (50% / 50%)。</p></footer>
+  <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机。</p></footer>
 </div>
 
 <div id="customAlert" class="custom-overlay" style="display: none;">
@@ -386,6 +470,7 @@
 <div id="shareModal" class="custom-overlay" style="display: none;">
   <div class="share-tip-text">长按图片即可保存或发送给朋友</div>
   <img id="shareImage" class="share-img-box" alt="分享卡片">
+  <div class="share-bottom-tip">若无法长按，请直接截屏保存</div>
   <button class="close-share-btn" id="closeShareBtn">关闭</button>
 </div>
 
@@ -393,6 +478,12 @@
 <script>
 (function () {
   'use strict';
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW登记失败', err));
+    });
+  }
 
   function showCustomAlert(msg) {
     document.getElementById('customAlertText').innerText = msg;
@@ -405,7 +496,7 @@
     document.getElementById('shareModal').style.display = 'none';
   });
 
-  const KEY = 'decision-coin-v6';
+  const KEY = 'decision-coin-v7';
   const MAX_HISTORY = 100;
   const isWeixin = /MicroMessenger/i.test(navigator.userAgent);
 
@@ -437,16 +528,30 @@
     "你很好，你值得被爱，也值得一切美好。❤️", "放下焦虑，去拥抱属于你的生活。🤗"
   ];
 
+  const DEFAULT_WHEEL_OPTIONS = ["吃火锅", "吃烤肉", "吃日料", "叫外卖", "随便吃点", "不吃了"];
+
   const state = {
+    mode: 'coin',
     question: '', frontText: 'Yes', backText: 'No', frontImg: null, backImg: null,
+    wheelOptions: [...DEFAULT_WHEEL_OPTIONS],
     almanacEnabled: true, history: []
   };
 
   const $ = (s) => document.querySelector(s);
+  
+  const appTitle = $('#appTitle');
   const coin = $('#coin'), stage = $('#stage'), coinShadow = $('#coinShadow');
   const innerFront = $('#innerFront'), innerBack = $('#innerBack');
   const imgFront = $('#imgFront'), imgBack = $('#imgBack');
   const labelFront = $('#labelFront'), labelBack = $('#labelBack');
+  const chargeBarWrap = $('#chargeBarWrap'), chargeBar = $('#chargeBar'), tipText = $('#tipText');
+  
+  const modeTabs = $('#modeTabs');
+  const coinSection = $('#coinSection'), wheelSection = $('#wheelSection');
+  const wheelCanvas = $('#wheelCanvas'), spinWheelBtn = $('#spinWheelBtn');
+  const wheelOptionsList = $('#wheelOptionsList'), wheelOptionInput = $('#wheelOptionInput'), addWheelOptionBtn = $('#addWheelOptionBtn');
+  const coinSettings = $('#coinSettings'), wheelSettings = $('#wheelSettings');
+
   const resultEl = $('#result'), motivationEl = $('#motivation'), feedbackEl = $('#feedback');
   const shareActionArea = $('#shareActionArea'), genShareBtn = $('#genShareBtn');
   const questionInput = $('#questionInput'), questionWrap = $('#questionWrap');
@@ -454,7 +559,6 @@
   const frontFile = $('#frontFile'), backFile = $('#backFile');
   const frontPreview = $('#frontPreview'), backPreview = $('#backPreview');
   const historyList = $('#historyList'), historyCount = $('#historyCount');
-  const chargeBarWrap = $('#chargeBarWrap'), chargeBar = $('#chargeBar'), tipText = $('#tipText');
   const settingsPanel = $('#settingsPanel');
   const almanacBar = $('#almanacBar'), almanacYi = $('#almanacYi'), almanacJi = $('#almanacJi'), almanacAdvice = $('#almanacAdvice');
   const hourInfo = $('#hourInfo'), almanacToggle = $('#almanacToggle');
@@ -471,73 +575,78 @@
   let audioCtx = null, chargeOscObj = null, currentAlmanac = null;
   let animRaf = null;
   let currentShareData = null;
+  
+  let isSpinning = false;
+  let wheelRotation = 0;
+  let wheelAnimRaf = null;
+  const wheelColors = ['#FFB6C1', '#87CEFA', '#98FB98', '#FFD700', '#DDA0DD', '#FFA07A', '#20B2AA', '#F0E68C'];
 
-  function getDailyQuotes() {
-    const todayStr = new Date().toDateString();
-    let storedDate = localStorage.getItem('quoteDate'), storedQuotes = localStorage.getItem('dailyQuotes');
-    if (storedDate !== todayStr || !storedQuotes) {
-      const shuffled = [...ALL_QUOTES].sort(() => 0.5 - Math.random());
-      const todayQuotes = shuffled.slice(0, 10);
-      localStorage.setItem('quoteDate', todayStr);
-      localStorage.setItem('dailyQuotes', JSON.stringify(todayQuotes));
-      return todayQuotes;
+  function updateUIBasedOnMode() {
+    if (state.mode === 'coin') {
+      appTitle.textContent = '电子决策币';
+      coinSection.style.display = 'block'; coinSettings.style.display = 'block';
+      wheelSection.style.display = 'none'; wheelSettings.style.display = 'none';
+      if (state.almanacEnabled) {
+        almanacBar.hidden = false;
+        hourInfo.style.display = 'flex';
+      } else {
+        almanacBar.hidden = true;
+        hourInfo.style.display = 'none';
+      }
+    } else {
+      appTitle.textContent = '电子决策转盘';
+      coinSection.style.display = 'none'; coinSettings.style.display = 'none';
+      wheelSection.style.display = 'block'; wheelSettings.style.display = 'block';
+      almanacBar.hidden = true;
+      hourInfo.style.display = 'none';
+      drawWheel();
     }
-    return JSON.parse(storedQuotes);
+    resultEl.classList.remove('show'); motivationEl.classList.remove('show'); shareActionArea.classList.remove('show');
+    feedbackEl.hidden = true;
   }
 
-  document.addEventListener('contextmenu', e => {
-    const tag = e.target.tagName.toLowerCase();
-    if (tag !== 'input' && tag !== 'textarea' && tag !== 'img') {
-      e.preventDefault();
-    }
+  modeTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.mode-tab');
+    if (!tab) return;
+    const mode = tab.dataset.mode;
+    if (mode === state.mode) return;
+    
+    state.mode = mode;
+    document.querySelectorAll('.mode-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    
+    updateUIBasedOnMode();
+    scheduleSave();
   });
 
-  document.addEventListener('pointerdown', function initOnFirstTouch() {
-    initAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
-  }, { once: true });
-
-  function initAudio() {
-    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-  }
+  function initAudio() { if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
   function playChargeSound() {
-    initAudio();
-    if (audioCtx.state === 'suspended') audioCtx.resume();
+    initAudio(); if (audioCtx.state === 'suspended') audioCtx.resume();
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(200, audioCtx.currentTime);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(200, audioCtx.currentTime);
     osc.frequency.linearRampToValueAtTime(600, audioCtx.currentTime + 1.5);
-    gain.gain.setValueAtTime(0, audioCtx.currentTime);
-    gain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.1);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start();
-    return { osc, gain };
+    gain.gain.setValueAtTime(0, audioCtx.currentTime); gain.gain.linearRampToValueAtTime(0.05, audioCtx.currentTime + 0.1);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); return { osc, gain };
   }
   function playFlipSound() {
     if (!audioCtx) return;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'triangle';
-    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+    osc.type = 'triangle'; osc.frequency.setValueAtTime(800, audioCtx.currentTime);
     osc.frequency.exponentialRampToValueAtTime(300, audioCtx.currentTime + 0.2);
-    gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.2);
+    gain.gain.setValueAtTime(0.1, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.2);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.2);
   }
   function playLandSound() {
     if (!audioCtx) return;
     const osc = audioCtx.createOscillator(), gain = audioCtx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
-    gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
-    osc.connect(gain); gain.connect(audioCtx.destination);
-    osc.start(); osc.stop(audioCtx.currentTime + 0.4);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(1200, audioCtx.currentTime);
+    gain.gain.setValueAtTime(0.2, audioCtx.currentTime); gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+    osc.connect(gain); gain.connect(audioCtx.destination); osc.start(); osc.stop(audioCtx.currentTime + 0.4);
   }
 
   function loadAlmanac() {
-    if (!state.almanacEnabled) {
-      almanacBar.hidden = true; hourInfo.innerHTML = ''; return;
+    if (!state.almanacEnabled || state.mode === 'wheel') { 
+      almanacBar.hidden = true; hourInfo.innerHTML = ''; return; 
     }
     try {
       const solar = Solar.fromDate(new Date()), lunar = solar.getLunar();
@@ -549,8 +658,7 @@
         ji: ji.slice(0, 5).join('、') + (ji.length > 5 ? '…' : ''),
         timeZhi: timeZhi, tianShen: timeTianShen, isHuangDao: isHuangDao
       };
-      almanacYi.textContent = currentAlmanac.yi || '无';
-      almanacJi.textContent = currentAlmanac.ji || '无';
+      almanacYi.textContent = currentAlmanac.yi || '无'; almanacJi.textContent = currentAlmanac.ji || '无';
       let adviceText = '';
       if (yi.length > 0 && ji.length === 0) adviceText = '📜 今日宜多，诸事顺遂，适合投掷决策。';
       else if (ji.length > 0 && yi.length === 0) adviceText = '📜 今日忌多，宜静不宜动，重大决策请三思。';
@@ -560,46 +668,142 @@
       const luckClass = isHuangDao ? '吉' : '凶';
       hourInfo.innerHTML = `当前 ${timeZhi}时 · <span class="badge ${luckClass}">${luck}</span> <span class="tian-shen">(${timeTianShen})</span>`;
       chargeBar.className = 'charge-bar ' + (isHuangDao ? 'auspicious' : 'inauspicious');
-    } catch (e) {
-      console.warn('黄历加载失败', e); almanacBar.hidden = true; hourInfo.innerHTML = '';
-    }
+    } catch (e) { console.warn('黄历加载失败', e); almanacBar.hidden = true; hourInfo.innerHTML = ''; }
   }
 
-  function randomBit() {
-    const buf = new Uint32Array(1); crypto.getRandomValues(buf); return buf[0] % 2;
-  }
+  function randomBit() { const buf = new Uint32Array(1); crypto.getRandomValues(buf); return buf[0] % 2; }
+  
   function saveState() {
     try { localStorage.setItem(KEY, JSON.stringify(state)); } 
-    catch (e) { showCustomAlert('保存失败：本地存储空间不足，请换一张小一点的图片。'); }
+    catch (e) { console.warn('保存失败，本地存储空间不足', e); }
   }
   function scheduleSave() { clearTimeout(saveTimer); saveTimer = setTimeout(saveState, 400); }
   function loadState() {
     try {
       const raw = localStorage.getItem(KEY); if (!raw) return;
       const data = JSON.parse(raw);
+      if (data.mode) state.mode = data.mode;
+      if (typeof data.question === 'string') state.question = data.question;
       if (typeof data.frontText === 'string') state.frontText = data.frontText;
       if (typeof data.backText === 'string') state.backText = data.backText;
       if (typeof data.frontImg === 'string') state.frontImg = data.frontImg;
       if (typeof data.backImg === 'string') state.backImg = data.backImg;
       if (typeof data.almanacEnabled === 'boolean') state.almanacEnabled = data.almanacEnabled;
+      if (Array.isArray(data.wheelOptions) && data.wheelOptions.length > 0) state.wheelOptions = data.wheelOptions;
       if (Array.isArray(data.history)) state.history = data.history.slice(0, MAX_HISTORY);
     } catch (e) { console.warn('读取本地数据失败', e); }
   }
 
   function setFace(inner, img, data) {
     const has = !!data;
-    inner.classList.toggle('has-img', has);
-    inner.classList.toggle('metal', !has);
+    inner.classList.toggle('has-img', has); inner.classList.toggle('metal', !has);
     if (has) img.src = data; else img.removeAttribute('src');
   }
   function renderCoin() {
-    labelFront.textContent = state.frontText || 'Yes';
-    labelBack.textContent = state.backText || 'No';
-    setFace(innerFront, imgFront, state.frontImg);
-    setFace(innerBack, imgBack, state.backImg);
+    labelFront.textContent = state.frontText || 'Yes'; labelBack.textContent = state.backText || 'No';
+    setFace(innerFront, imgFront, state.frontImg); setFace(innerBack, imgBack, state.backImg);
     frontPreview.hidden = !state.frontImg; if (state.frontImg) frontPreview.src = state.frontImg;
     backPreview.hidden = !state.backImg; if (state.backImg) backPreview.src = state.backImg;
   }
+
+  function renderWheelOptions() {
+    wheelOptionsList.innerHTML = '';
+    state.wheelOptions.forEach((opt, index) => {
+      const li = document.createElement('li');
+      li.innerHTML = `<span>${index + 1}. ${opt}</span><button data-index="${index}">✕</button>`;
+      wheelOptionsList.appendChild(li);
+    });
+    wheelOptionsList.querySelectorAll('button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = parseInt(e.target.dataset.index);
+        if (state.wheelOptions.length <= 2) { showCustomAlert('至少需要保留 2 个选项哦！'); return; }
+        state.wheelOptions.splice(idx, 1);
+        renderWheelOptions(); drawWheel(); scheduleSave();
+      });
+    });
+  }
+
+  addWheelOptionBtn.addEventListener('click', () => {
+    const val = wheelOptionInput.value.trim();
+    if (!val) return;
+    if (state.wheelOptions.length >= 8) { showCustomAlert('最多只能添加 8 个选项，再多就看不清啦！'); return; }
+    if (state.wheelOptions.includes(val)) { showCustomAlert('这个选项已经存在了。'); return; }
+    state.wheelOptions.push(val);
+    wheelOptionInput.value = '';
+    renderWheelOptions(); drawWheel(); scheduleSave();
+  });
+
+  function drawWheel() {
+    const ctx = wheelCanvas.getContext('2d');
+    const width = wheelCanvas.width, height = wheelCanvas.height;
+    const cx = width / 2, cy = height / 2;
+    const radius = Math.min(cx, cy) - 10;
+    const n = state.wheelOptions.length;
+    const slice = (Math.PI * 2) / n;
+
+    ctx.clearRect(0, 0, width, height);
+    for (let i = 0; i < n; i++) {
+      const startAngle = i * slice - Math.PI / 2;
+      const endAngle = (i + 1) * slice - Math.PI / 2;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, radius, startAngle, endAngle);
+      ctx.fillStyle = wheelColors[i % wheelColors.length]; ctx.fill();
+      
+      ctx.save(); ctx.translate(cx, cy); ctx.rotate(startAngle + slice / 2);
+      ctx.textAlign = 'right'; ctx.fillStyle = '#333'; ctx.font = 'bold 22px sans-serif';
+      let text = state.wheelOptions[i];
+      if (text.length > 6) text = text.slice(0, 6) + '...';
+      ctx.fillText(text, radius - 30, 8);
+      ctx.restore();
+    }
+    ctx.beginPath(); ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 4; ctx.strokeStyle = '#e8e1d4'; ctx.stroke();
+  }
+
+  spinWheelBtn.addEventListener('click', () => {
+    if (isSpinning) return;
+    if (state.wheelOptions.length < 2) { showCustomAlert('请至少添加 2 个选项！'); return; }
+
+    isSpinning = true; spinWheelBtn.disabled = true;
+    resultEl.classList.remove('show'); motivationEl.classList.remove('show'); shareActionArea.classList.remove('show');
+    feedbackEl.hidden = true; questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
+    
+    playFlipSound(); if (navigator.vibrate) navigator.vibrate(20);
+
+    const n = state.wheelOptions.length;
+    const sliceDeg = 360 / n;
+    const extraSpins = 5 + Math.floor(Math.random() * 5);
+    const targetIndex = Math.floor(Math.random() * n);
+    const targetRot = 360 * extraSpins + (360 - (targetIndex + 0.5) * sliceDeg);
+
+    const startTime = performance.now();
+    const duration = 4000;
+    const startRot = wheelRotation % 360;
+    const finalRot = startRot + (targetRot - startRot) % 360 + 360 * extraSpins;
+
+    function animateWheel(time) {
+      const elapsed = time - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const easeOut = 1 - Math.pow(1 - progress, 3);
+      const current = startRot + (finalRot - startRot) * easeOut;
+      
+      wheelCanvas.style.transform = `rotate(${current}deg)`;
+      
+      if (progress < 1) { wheelAnimRaf = requestAnimationFrame(animateWheel); } 
+      else {
+        wheelRotation = finalRot; isSpinning = false; spinWheelBtn.disabled = false;
+        questionWrap.style.opacity = '1'; questionInput.disabled = false;
+        playLandSound(); if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+        
+        showResult('wheel', {
+          question: state.question, result: state.wheelOptions[targetIndex],
+          hourLuck: '', // 转盘不记录黄历
+          side: 'wheel'
+        });
+      }
+    }
+    wheelAnimRaf = requestAnimationFrame(animateWheel);
+  });
+
   function renderHistory() {
     historyList.innerHTML = '';
     if (!state.history.length) {
@@ -610,17 +814,16 @@
         const time = (d.getMonth() + 1) + '/' + d.getDate() + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
         const feel = r.feeling === 'relieved' ? '松了口气 👍' : r.feeling === 'again' ? '想再抛一次 ↩️' : '';
         const hourTag = r.hourLuck ? `<span class="h-hour">${r.hourLuck}</span>` : '';
+        const modeIcon = r.side === 'wheel' ? '🎡 ' : '';
         li.innerHTML = `<div class="h-top"><span class="h-time">${time}</span>${hourTag}</div>` +
           (r.question ? `<div class="h-q">问：${escapeHtml(r.question)}</div>` : '') +
-          `<div class="h-res">结果：${escapeHtml(r.text)}</div>` + (feel ? `<div class="h-feel">${feel}</div>` : '');
+          `<div class="h-res">${modeIcon}结果：${escapeHtml(r.text)}</div>` + (feel ? `<div class="h-feel">${feel}</div>` : '');
         historyList.appendChild(li);
       });
     }
     historyCount.textContent = state.history.length ? '(' + state.history.length + ')' : '';
   }
-  function escapeHtml(s) {
-    return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  }
+  function escapeHtml(s) { return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
   function startCharge() {
     if (isFlipping) return;
@@ -641,80 +844,57 @@
     }
     updateCharge();
   }
-
   function endCharge() {
     if (!isCharging) return;
     isCharging = false; cancelAnimationFrame(chargeRaf);
     coin.classList.remove('charging'); chargeBarWrap.classList.remove('show');
-    if (chargeOscObj) {
-      chargeOscObj.gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-      chargeOscObj.osc.stop(audioCtx.currentTime + 0.1); chargeOscObj = null;
-    }
+    if (chargeOscObj) { chargeOscObj.gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); chargeOscObj.osc.stop(audioCtx.currentTime + 0.1); chargeOscObj = null; }
     const elapsed = performance.now() - chargeStartTime;
     const progress = Math.min(elapsed / 1500, 1);
-    const spins = 5 + Math.floor(progress * 10);
-    const duration = 1200 + progress * 1000;
-    flip(spins, duration);
+    flip(5 + Math.floor(progress * 10), 1200 + progress * 1000);
   }
-
   function flip(spins, duration) {
     if (isFlipping) return;
     isFlipping = true;
     settingsPanel.classList.add('locked');
     if (settingsPanel.hasAttribute('open')) settingsPanel.removeAttribute('open');
-    resultEl.classList.remove('show'); motivationEl.classList.remove('show');
-    shareActionArea.classList.remove('show');
-    feedbackEl.hidden = true;
-    questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
-
+    resultEl.classList.remove('show'); motivationEl.classList.remove('show'); shareActionArea.classList.remove('show');
+    feedbackEl.hidden = true; questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
     const snapshot = {
       question: state.question, front: state.frontText || 'Yes', back: state.backText || 'No',
       hourLuck: currentAlmanac ? `${currentAlmanac.timeZhi}时·${currentAlmanac.isHuangDao ? '吉' : '凶'}` : ''
     };
-
     const isBack = randomBit() === 1;
     const resultSide = isBack ? 'back' : 'front';
-
     const startRotation = rotation;
     rotation += spins * 360;
     const cur = ((startRotation % 360) + 360) % 360;
-    const targetMod = isBack ? 180 : 0;
-    rotation += (targetMod - cur + 360) % 360;
-    
+    rotation += ((isBack ? 180 : 0) - cur + 360) % 360;
     const startTime = performance.now();
-    
-    coinShadow.style.transform = 'scale(1.2)'; coinShadow.style.opacity = '0.8';
-    playFlipSound();
-
+    coinShadow.style.transform = 'scale(1.2)'; coinShadow.style.opacity = '0.8'; playFlipSound();
     function animate(time) {
       const elapsed = time - startTime;
       const progress = Math.min(elapsed / duration, 1);
       const easeOut = 1 - Math.pow(1 - progress, 4);
-      const currentRotation = startRotation + (rotation - startRotation) * easeOut;
-      coin.style.transform = `rotateY(${currentRotation}deg)`;
-
-      if (progress < 1) {
-        animRaf = requestAnimationFrame(animate);
-      } else {
-        isFlipping = false;
-        settingsPanel.classList.remove('locked');
+      coin.style.transform = `rotateY(${startRotation + (rotation - startRotation) * easeOut}deg)`;
+      if (progress < 1) { animRaf = requestAnimationFrame(animate); } 
+      else {
+        isFlipping = false; settingsPanel.classList.remove('locked');
         questionWrap.style.opacity = '1'; questionInput.disabled = false;
         tipText.textContent = '长按硬币蓄力，松手抛掷';
         coinShadow.style.transform = 'scale(1)'; coinShadow.style.opacity = '1';
-        playLandSound();
-        if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
+        playLandSound(); if (navigator.vibrate) navigator.vibrate([50, 50, 50]);
         showResult(resultSide, snapshot);
       }
     }
-    
     animRaf = requestAnimationFrame(animate);
   }
 
   function showResult(side, snap) {
-    const text = side === 'front' ? snap.front : snap.back;
+    const text = snap.result || (side === 'front' ? snap.front : snap.back);
     let html = '';
     if (snap.question) html += `<div class="q-text">关于「${escapeHtml(snap.question)}」</div>`;
-    html += `硬币的答案是：<br><strong>${escapeHtml(text)}</strong>`;
+    html += `答案是：<br><strong>${escapeHtml(text)}</strong>`;
     resultEl.innerHTML = html;
     resultEl.classList.add('show');
 
@@ -723,14 +903,7 @@
     motivationEl.textContent = randomQuote;
     motivationEl.classList.add('show');
 
-    currentShareData = {
-      question: snap.question,
-      result: text,
-      quote: randomQuote,
-      hourLuck: snap.hourLuck,
-      side: side 
-    };
-    
+    currentShareData = { question: snap.question, result: text, quote: randomQuote, hourLuck: snap.hourLuck, side: side };
     shareActionArea.classList.add('show');
 
     feedbackEl.hidden = false; feedbackEl.classList.add('show');
@@ -741,16 +914,11 @@
     state.history.unshift(record);
     if (state.history.length > MAX_HISTORY) state.history.length = MAX_HISTORY;
     lastRecord = record;
-    saveState(); renderHistory();
+    scheduleSave(); renderHistory();
   }
 
-  /* ================= 核心：Canvas 生成分享卡片 ================= */
   genShareBtn.addEventListener('click', () => {
-    if (!currentShareData) {
-      showCustomAlert('请先抛掷一次硬币，才能生成分享卡片哦！');
-      return;
-    }
-
+    if (!currentShareData) { showCustomAlert('请先获取一次结果，才能生成分享卡片哦！'); return; }
     let imgUrl = null;
     if (currentShareData.side === 'front' && state.frontImg) imgUrl = state.frontImg;
     else if (currentShareData.side === 'back' && state.backImg) imgUrl = state.backImg;
@@ -758,243 +926,157 @@
     if (imgUrl) {
       const bgImg = new Image();
       bgImg.crossOrigin = 'anonymous'; 
-      bgImg.onload = () => {
-        try {
-          drawShareCard(bgImg);
-        } catch (e) {
-          console.error(e);
-          showCustomAlert('生成图片失败，可能是图片跨域受限，建议重试或更换图片。');
-        }
-      };
-      bgImg.onerror = () => {
-        try {
-          drawShareCard(null); 
-        } catch (e) {
-          showCustomAlert('生成失败：' + e.message);
-        }
-      };
+      bgImg.onload = () => drawShareCard(bgImg);
+      bgImg.onerror = () => drawShareCard(null);
       bgImg.src = imgUrl;
-    } else {
-      try {
-        drawShareCard(null);
-      } catch (e) {
-        showCustomAlert('生成失败：' + e.message);
-      }
-    }
+    } else { drawShareCard(null); }
   });
 
   function drawShareCard(bgImage) {
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement('canvas'); 
     const ctx = canvas.getContext('2d');
-    const width = 750;
-    const height = 1000;
-    canvas.width = width;
-    canvas.height = height;
-
-    // 1. 绘制全屏背景
-    if (bgImage) {
-      const scale = Math.max(width / bgImage.width, height / bgImage.height);
-      const drawW = bgImage.width * scale;
-      const drawH = bgImage.height * scale;
-      const drawX = (width - drawW) / 2;
-      const drawY = (height - drawH) / 2;
-      
-      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
-      
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(0, 0, width, height);
-    } else {
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#f2ede3');
-      bgGrad.addColorStop(1, '#fffaf0');
-      ctx.fillStyle = bgGrad;
-      ctx.fillRect(0, 0, width, height);
-    }
-
-    // 2. 绘制主卡片（半透明毛玻璃）
-    const cardX = 50, cardY = 140, cardW = 650, cardH = 780;
-    ctx.fillStyle = bgImage ? 'rgba(255, 255, 255, 0.9)' : '#ffffff'; 
-    ctx.beginPath();
-    if (ctx.roundRect) {
-        ctx.roundRect(cardX, cardY, cardW, cardH, 24);
-    } else {
-        ctx.rect(cardX, cardY, cardW, cardH); 
-    }
-    ctx.fill();
+    const width = 750, height = 1150; 
+    canvas.width = width; canvas.height = height;
     
+    // 1. 全局背景
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
+
+    // 2. 顶部标题
+    ctx.fillStyle = '#2b2620'; 
+    ctx.font = 'bold 48px sans-serif'; 
+    ctx.textAlign = 'center';
+    ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 100);
+
+    // 3. 主卡片
+    const cardX = 50, cardY = 160, cardW = 650, cardH = 900;
+    ctx.fillStyle = '#ffffff'; 
+    ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 24); 
+    ctx.shadowColor = 'rgba(0,0,0,0.08)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10;
+    ctx.fill();
+    ctx.shadowColor = 'transparent'; 
+
+    let contentY = cardY + 80; 
+
+    // 4. 完整居中显示图片
     if (bgImage) {
-      ctx.strokeStyle = 'rgba(255,255,255,0.6)';
-      ctx.lineWidth = 2;
-      ctx.stroke();
-    }
-
-    let contentStartY = 220; 
-
-    // 3. 宽幅矩形图片
-    if (bgImage) {
-      const imgW = cardW - 60;
-      const imgH = 280;
-      const imgX = cardX + 30;
-      const imgY = cardY + 30;
-
+      const maxImgW = cardW - 80; // 570
+      const maxImgH = 450; // 限制最大高度
+      let imgW = bgImage.width;
+      let imgH = bgImage.height;
+      
+      // 按比例缩放，完整显示图片
+      const scale = Math.min(maxImgW / imgW, maxImgH / imgH);
+      const drawW = imgW * scale;
+      const drawH = imgH * scale;
+      
+      const imgX = cardX + (cardW - drawW) / 2;
+      const imgY = cardY + 50; 
+      
       ctx.save();
       ctx.beginPath();
-      if (ctx.roundRect) {
-        ctx.roundRect(imgX, imgY, imgW, imgH, 16);
-      } else {
-        ctx.rect(imgX, imgY, imgW, imgH);
-      }
+      ctx.roundRect(imgX, imgY, drawW, drawH, 16);
       ctx.clip();
-
-      // 计算 Cover 铺满尺寸
-      const scale = Math.max(imgW / bgImage.width, imgH / bgImage.height);
-      const dw = bgImage.width * scale;
-      const dh = bgImage.height * scale;
-      const dx = imgX + (imgW - dw) / 2;
-      const dy = imgY + (imgH - dh) / 2;
-
-      ctx.drawImage(bgImage, dx, dy, dw, dh);
+      ctx.drawImage(bgImage, imgX, imgY, drawW, drawH);
       ctx.restore();
-
-      // 图片底部加一点点阴影过渡
-      const shadowGrad = ctx.createLinearGradient(0, imgY + imgH - 60, 0, imgY + imgH);
-      shadowGrad.addColorStop(0, 'rgba(0,0,0,0)');
-      shadowGrad.addColorStop(1, 'rgba(0,0,0,0.05)');
-      ctx.fillStyle = shadowGrad;
-      ctx.fillRect(imgX, imgY + imgH - 60, imgW, 60);
-
-      contentStartY = imgY + imgH + 70; // 文本下移
+      
+      // 图片边框
+      ctx.beginPath(); ctx.roundRect(imgX, imgY, drawW, drawH, 16);
+      ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 2; ctx.stroke();
+      
+      contentY = imgY + drawH + 60; // 文字从图片下方开始
     }
 
-    // 4. 顶部大标题 (卡片外)
-    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
-    ctx.font = 'bold 48px sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('电子决策币', width / 2, 90);
-
-    // 5. 吉凶 (卡片内)
-    ctx.fillStyle = '#8a8072'; 
-    ctx.font = '24px sans-serif';
-    ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, contentStartY);
+    // 5. 吉凶
+    if (currentShareData.hourLuck) {
+      ctx.fillStyle = '#8a8072'; 
+      ctx.font = '26px sans-serif';
+      ctx.fillText(currentShareData.hourLuck, width / 2, contentY);
+      contentY += 60;
+    }
 
     // 6. 问题
-    ctx.fillStyle = '#5a5146';
+    ctx.fillStyle = '#5a5146'; 
     ctx.font = '28px sans-serif';
-    const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
-    ctx.fillText(qText, width / 2, contentStartY + 55);
+    ctx.fillText(currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结', width / 2, contentY);
+    contentY += 70;
 
     // 7. 结果
-    ctx.fillStyle = '#2b2620';
-    ctx.font = 'bold 76px sans-serif';
-    ctx.fillText(currentShareData.result, width / 2, contentStartY + 145);
+    ctx.fillStyle = '#2b2620'; 
+    ctx.font = 'bold 80px sans-serif'; 
+    ctx.fillText(currentShareData.result, width / 2, contentY);
+    contentY += 80;
 
-    // 8. 励志框
-    const quoteBoxX = 100;
-    const quoteBoxY = contentStartY + 190; 
-    const quoteBoxW = 550;
-    const quoteBoxH = 160;
-    ctx.fillStyle = '#e6f2ed';
-    ctx.beginPath();
-    if (ctx.roundRect) {
-        ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16);
-    } else {
-        ctx.rect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH);
-    }
-    ctx.fill();
+    // 8. 语录框
+    const quoteBoxH = 180;
+    const quoteBoxX = 100, quoteBoxY = contentY, quoteBoxW = 550;
+    ctx.fillStyle = '#e6f2ed'; 
+    ctx.beginPath(); ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16); ctx.fill();
 
     // 9. 语录文字
-    ctx.fillStyle = '#2f6f5e';
-    ctx.font = '26px sans-serif';
-    const quoteStr = currentShareData.quote;
-    const words = quoteStr.split('');
-    let line = '';
-    let lineY = quoteBoxY + 55;
-    
+    ctx.fillStyle = '#2f6f5e'; 
+    ctx.font = '28px sans-serif';
+    const words = currentShareData.quote.split(''); 
+    let line = ''; 
+    let lineY = quoteBoxY + 60;
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n];
-      const metrics = ctx.measureText(testLine);
-      if (metrics.width > quoteBoxW - 60 && n > 0) {
-        ctx.fillText(line, width / 2, lineY);
-        line = words[n];
-        lineY += 40;
-      } else {
-        line = testLine;
+      if (ctx.measureText(testLine).width > quoteBoxW - 60 && n > 0) {
+        ctx.fillText(line, width / 2, lineY); 
+        line = words[n]; 
+        lineY += 44;
+      } else { 
+        line = testLine; 
       }
     }
     ctx.fillText(line, width / 2, lineY);
 
     // 10. 底部信息
-    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.9)' : '#a79c8a';
-    ctx.font = '24px sans-serif';
-    ctx.fillText('—— 来自「电子决策币」', width / 2, 960);
+    ctx.fillStyle = '#a79c8a'; 
+    ctx.font = '26px sans-serif';
+    ctx.fillText('—— 来自「电子决策」', width / 2, 1100);
 
-    // 11. 生成图片 (微信专用安全模式：用 toBlob 替代 toDataURL)
-    try {
-      if (canvas.toBlob) {
-        canvas.toBlob(function(blob) {
-          if (!blob) {
-            showCustomAlert('微信生成图片失败：可能是内存不足。');
-            return;
-          }
-          const url = URL.createObjectURL(blob);
-          document.getElementById('shareImage').src = url;
-          document.getElementById('shareModal').style.display = 'flex';
-        }, 'image/jpeg', 0.85);
-      } else {
-        // 极极极老版本兜底
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
-        document.getElementById('shareImage').src = dataUrl;
+    if (canvas.toBlob) {
+      canvas.toBlob(function(blob) {
+        document.getElementById('shareImage').src = URL.createObjectURL(blob);
         document.getElementById('shareModal').style.display = 'flex';
-      }
-    } catch (e) {
-      showCustomAlert('图片生成受限（跨域），请尝试清除自定义图片后重试。');
+      }, 'image/jpeg', 0.85);
+    } else {
+      document.getElementById('shareImage').src = canvas.toDataURL('image/jpeg', 0.85);
+      document.getElementById('shareModal').style.display = 'flex';
     }
   }
 
+  function getDailyQuotes() {
+    const todayStr = new Date().toDateString(); let storedDate = localStorage.getItem('quoteDate'), storedQuotes = localStorage.getItem('dailyQuotes');
+    if (storedDate !== todayStr || !storedQuotes) {
+      const shuffled = [...ALL_QUOTES].sort(() => 0.5 - Math.random()); const todayQuotes = shuffled.slice(0, 10);
+      localStorage.setItem('quoteDate', todayStr); localStorage.setItem('dailyQuotes', JSON.stringify(todayQuotes)); return todayQuotes;
+    }
+    return JSON.parse(storedQuotes);
+  }
 
   function compressImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
-      if (file.size > 8 * 1024 * 1024) {
-        reject(new Error('图片文件过大（超过 8MB）。请使用手机截图，或者用微信发送时勾选“压缩”，然后再重新上传。'));
-        return;
-      }
-
-      if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) {
-        reject(new Error('该图片是苹果的 HEIC 格式，浏览器不支持直接读取。请在相册中截图，或转为 JPG 格式后重试。'));
-        return;
-      }
-
+      if (file.size > 8 * 1024 * 1024) { reject(new Error('图片过大(>8MB)。请截图后再传。')); return; }
+      if (file.type === 'image/heic' || file.name.toLowerCase().endsWith('.heic')) { reject(new Error('苹果HEIC格式不支持，请截图后再传。')); return; }
       const reader = new FileReader();
       reader.onload = (e) => {
-        const dataUrl = e.target.result;
         const img = new Image();
-        
         img.onload = () => {
           try {
             const scale = Math.min(1, maxSize / Math.max(img.width, img.height));
-            const w = Math.max(1, Math.round(img.width * scale));
-            const h = Math.max(1, Math.round(img.height * scale));
-            const canvas = document.createElement('canvas');
-            canvas.width = w; canvas.height = h;
-            const ctx = canvas.getContext('2d');
-            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
-            ctx.drawImage(img, 0, 0, w, h);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          } catch (err) { 
-            reject(new Error('压缩图片出错：' + err.message)); 
-          }
+            const w = Math.max(1, Math.round(img.width * scale)), h = Math.max(1, Math.round(img.height * scale));
+            const canvas = document.createElement('canvas'); canvas.width = w; canvas.height = h;
+            const ctx = canvas.getContext('2d'); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+            ctx.drawImage(img, 0, 0, w, h); resolve(canvas.toDataURL('image/jpeg', quality));
+          } catch (err) { reject(new Error('压缩出错：' + err.message)); }
         };
-        
-        img.onerror = () => {
-          reject(new Error('系统无法解码这张图片的格式。这通常是因为图片是特殊的 WebP/HEIC 等格式。\n\n👉 最简单的解决办法：请将这张图片在相册里截图，然后上传截图即可。'));
-        };
-        img.src = dataUrl;
+        img.onerror = () => reject(new Error('无法解码图片，请截图后再传。'));
+        img.src = e.target.result;
       };
-      
-      reader.onerror = () => {
-        reject(new Error('读取文件失败，图片可能已损坏，或者图片还在云端没有下载完。'));
-      };
-      
+      reader.onerror = () => reject(new Error('读取失败，文件可能已损坏。'));
       reader.readAsDataURL(file);
     });
   }
@@ -1003,90 +1085,75 @@
     if (!file) return;
     if (!file.type.startsWith('image/')) { showCustomAlert('请选择图片文件'); return; }
     try {
-      const data = await compressImage(file, 512, 0.85);
+      const data = await compressImage(file, 300, 0.7);
       if (side === 'front') state.frontImg = data; else state.backImg = data;
-      renderCoin(); saveState();
-    } catch (e) { 
-      showCustomAlert(e.message); 
-    }
+      renderCoin(); scheduleSave();
+    } catch (e) { showCustomAlert(e.message); }
   }
 
   let startX = 0, startY = 0, isCancelled = false;
-
   stage.addEventListener('pointerdown', (e) => {
     if (isFlipping) return;
     startX = e.clientX; startY = e.clientY; isCancelled = false;
     stage._chargeTimer = setTimeout(() => { if (!isCancelled) startCharge(); }, 50); 
   });
-
   window.addEventListener('pointermove', (e) => {
     if (!isCharging) {
       if (stage._chargeTimer) {
         const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
-        if (dist > 10) {
-          clearTimeout(stage._chargeTimer); stage._chargeTimer = null; isCancelled = true;
-        }
+        if (dist > 10) { clearTimeout(stage._chargeTimer); stage._chargeTimer = null; isCancelled = true; }
       }
     } else {
       const dist = Math.hypot(e.clientX - startX, e.clientY - startY);
       if (dist > 20) cancelCharge();
     }
   });
-
   window.addEventListener('pointerup', () => {
     if (stage._chargeTimer) { clearTimeout(stage._chargeTimer); stage._chargeTimer = null; }
     if (isCharging) endCharge();
   });
-
   window.addEventListener('pointercancel', () => {
     if (stage._chargeTimer) { clearTimeout(stage._chargeTimer); stage._chargeTimer = null; }
     if (isCharging) cancelCharge();
   });
-
   function cancelCharge() {
-    isCharging = false;
-    if (chargeRaf) cancelAnimationFrame(chargeRaf);
+    isCharging = false; if (chargeRaf) cancelAnimationFrame(chargeRaf);
     coin.classList.remove('charging'); chargeBarWrap.classList.remove('show');
     chargeBar.style.width = '0%'; tipText.textContent = '长按硬币蓄力，松手抛掷';
-    if (chargeOscObj) {
-      chargeOscObj.gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
-      chargeOscObj.osc.stop(audioCtx.currentTime + 0.1); chargeOscObj = null;
-    }
+    if (chargeOscObj) { chargeOscObj.gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1); chargeOscObj.osc.stop(audioCtx.currentTime + 0.1); chargeOscObj = null; }
   }
-
-  coin.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(8, 1500); }
-  });
 
   questionInput.addEventListener('input', () => { state.question = questionInput.value.trim(); scheduleSave(); });
   frontText.addEventListener('input', () => { state.frontText = frontText.value.trim(); renderCoin(); scheduleSave(); });
   backText.addEventListener('input', () => { state.backText = backText.value.trim(); renderCoin(); scheduleSave(); });
-  
   frontFile.addEventListener('change', (e) => { handleFile(e.target.files[0], 'front'); e.target.value = ''; });
   backFile.addEventListener('change', (e) => { handleFile(e.target.files[0], 'back'); e.target.value = ''; });
 
   document.querySelectorAll('[data-clear]').forEach((btn) => {
     btn.addEventListener('click', () => {
       if (btn.dataset.clear === 'front') state.frontImg = null; else state.backImg = null;
-      renderCoin(); saveState();
+      renderCoin(); scheduleSave();
     });
   });
 
   $('#resetBtn').addEventListener('click', () => {
-    if (!confirm('恢复默认硬币？会清除文案和图片，历史记录保留。')) return;
+    if (!confirm('恢复默认硬币？会清除文案和图片。')) return;
     state.frontText = 'Yes'; state.backText = 'No'; state.frontImg = null; state.backImg = null;
     frontText.value = state.frontText; backText.value = state.backText;
-    renderCoin(); saveState();
+    renderCoin(); scheduleSave();
+  });
+
+  $('#resetWheelBtn').addEventListener('click', () => {
+    if (!confirm('恢复默认转盘选项？')) return;
+    state.wheelOptions = [...DEFAULT_WHEEL_OPTIONS];
+    renderWheelOptions(); drawWheel(); scheduleSave();
   });
 
   $('#clearHistory').addEventListener('click', () => {
     if (!state.history.length) return;
     if (!confirm('清空全部历史记录？')) return;
-    state.history = []; 
-    currentShareData = null;
-    shareActionArea.classList.remove('show');
-    saveState(); 
-    renderHistory();
+    state.history = []; currentShareData = null; shareActionArea.classList.remove('show');
+    scheduleSave(); renderHistory();
   });
 
   feedbackEl.addEventListener('click', (e) => {
@@ -1095,155 +1162,81 @@
     lastRecord.feeling = btn.dataset.feel;
     feedbackEl.querySelectorAll('button').forEach((b) => { b.disabled = true; });
     feedbackEl.querySelector('.fb-tip').textContent = btn.dataset.feel === 'relieved' ? '已记录：你松了口气 👍' : '已记录：其实你更想要另一边 ↩️';
-    saveState(); renderHistory();
+    scheduleSave(); renderHistory();
   });
 
-  almanacToggle.addEventListener('change', () => {
-    state.almanacEnabled = almanacToggle.checked; saveState(); loadAlmanac();
+  almanacToggle.addEventListener('change', () => { 
+    state.almanacEnabled = almanacToggle.checked; 
+    scheduleSave(); 
+    loadAlmanac();
+    if (state.mode === 'coin') {
+      almanacBar.hidden = !state.almanacEnabled;
+      hourInfo.style.display = state.almanacEnabled ? 'flex' : 'none';
+    }
   });
-
-  /* ================= 数据导出/导入逻辑 ================= */
 
   exportBtn.addEventListener('click', () => {
     const backupData = JSON.parse(JSON.stringify(state));
-    backupData.frontImg = null;
-    backupData.backImg = null;
-    
+    backupData.frontImg = null; backupData.backImg = null;
     const dataStr = JSON.stringify(backupData);
-    
     if (isWeixin) {
-      const textArea = document.createElement('textarea');
-      textArea.value = dataStr;
-      textArea.style.position = 'fixed';
-      textArea.style.opacity = '0';
-      document.body.appendChild(textArea);
-      textArea.select();
-      try {
-        document.execCommand('copy');
-        showCustomAlert('✅ 文字记录已复制！\n\n微信内不支持备份图片。如需完整备份（包含图片），请点击右上角“在浏览器中打开”后再导出。');
-      } catch (err) {
-        showCustomAlert('复制失败，请重试或使用外部浏览器导出。');
-      }
+      const textArea = document.createElement('textarea'); textArea.value = dataStr;
+      textArea.style.position = 'fixed'; textArea.style.opacity = '0'; document.body.appendChild(textArea); textArea.select();
+      try { document.execCommand('copy'); showCustomAlert('✅ 记录已复制！微信内不支持备份图片。'); } catch (err) { showCustomAlert('复制失败。'); }
       document.body.removeChild(textArea);
     } else {
-      const fullDataStr = JSON.stringify(state);
-      const blob = new Blob([fullDataStr], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
-      
-      const d = new Date();
-      const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
-      
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `decision-coin-backup-${dateStr}.json`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const blob = new Blob([JSON.stringify(state)], { type: "application/json" });
+      const url = URL.createObjectURL(blob); const d = new Date();
+      const a = document.createElement('a'); a.href = url; a.download = `decision-coin-backup-${d.getMonth()+1}-${d.getDate()}.json`;
+      document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url);
     }
   });
-
-  importBtn.addEventListener('click', () => {
-    importArea.style.display = 'block';
-    pasteBox.value = '';
-    
-    if (!isWeixin) {
-      selectFileBtn.style.display = 'block';
-    } else {
-      selectFileBtn.style.display = 'none';
-    }
-  });
-
+  importBtn.addEventListener('click', () => { importArea.style.display = 'block'; pasteBox.value = ''; selectFileBtn.style.display = isWeixin ? 'none' : 'block'; });
   pasteFromClipboardBtn.addEventListener('click', async () => {
     try {
       const text = await navigator.clipboard.readText();
-      if (text) {
-        pasteBox.value = text;
-        showCustomAlert('✅ 剪贴板内容已填入！请点击“确认恢复”。');
-      } else {
-        showCustomAlert('剪贴板中没有内容');
-      }
-    } catch (err) {
-      console.warn('读取剪贴板失败:', err);
-      showCustomAlert('微信里无法自动读取剪贴板，请长按下方文本框尝试手动粘贴。');
-    }
+      if (text) { pasteBox.value = text; showCustomAlert('✅ 已填入！请点击“确认恢复”。'); } else { showCustomAlert('剪贴板无内容'); }
+    } catch (err) { showCustomAlert('请长按文本框手动粘贴。'); }
   });
-
-  cancelPasteBtn.addEventListener('click', () => {
-    importArea.style.display = 'none';
-  });
-
-  confirmPasteBtn.addEventListener('click', () => {
-    const val = pasteBox.value.trim();
-    if (!val) { showCustomAlert('请先粘贴备份文本！'); return; }
-    processImportData(val);
-  });
-
-  selectFileBtn.addEventListener('click', () => {
-    importFile.click();
-  });
-
+  cancelPasteBtn.addEventListener('click', () => { importArea.style.display = 'none'; });
+  confirmPasteBtn.addEventListener('click', () => { const val = pasteBox.value.trim(); if (!val) { showCustomAlert('请先粘贴！'); return; } processImportData(val); });
+  selectFileBtn.addEventListener('click', () => { importFile.click(); });
   importFile.addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-
+    const file = e.target.files[0]; if (!file) return;
     const reader = new FileReader();
-    reader.onload = (evt) => {
-      processImportData(evt.target.result);
-      e.target.value = ''; 
-    };
+    reader.onload = (evt) => { processImportData(evt.target.result); e.target.value = ''; };
     reader.readAsText(file);
   });
 
   function processImportData(jsonString) {
     try {
       const importedData = JSON.parse(jsonString);
-      
-      if (!importedData.frontText || !Array.isArray(importedData.history)) {
-        showCustomAlert('恢复失败：数据格式不正确或已损坏。');
-        return;
-      }
-
-      if (!confirm('恢复将覆盖当前所有的文案、图片和历史记录，确定继续吗？')) {
-        return;
-      }
-
-      state.question = importedData.question || '';
-      state.frontText = importedData.frontText;
-      state.backText = importedData.backText;
+      if (!importedData.frontText || !Array.isArray(importedData.history)) { showCustomAlert('格式错误或已损坏。'); return; }
+      if (!confirm('恢复将覆盖当前所有的数据，确定继续吗？')) return;
+      state.mode = importedData.mode || 'coin';
+      state.question = importedData.question || ''; state.frontText = importedData.frontText; state.backText = importedData.backText;
       if (importedData.frontImg !== undefined) state.frontImg = importedData.frontImg;
       if (importedData.backImg !== undefined) state.backImg = importedData.backImg;
-      
+      if (Array.isArray(importedData.wheelOptions)) state.wheelOptions = importedData.wheelOptions;
       state.almanacEnabled = typeof importedData.almanacEnabled === 'boolean' ? importedData.almanacEnabled : true;
       state.history = importedData.history.slice(0, MAX_HISTORY);
-
-      questionInput.value = state.question;
-      frontText.value = state.frontText;
-      backText.value = state.backText;
+      questionInput.value = state.question; frontText.value = state.frontText; backText.value = state.backText;
       almanacToggle.checked = state.almanacEnabled;
-
-      currentShareData = null;
-      shareActionArea.classList.remove('show');
-
-      renderCoin();
-      renderHistory();
-      loadAlmanac();
-      saveState();
-
-      importArea.style.display = 'none';
-      showCustomAlert('🎉 数据恢复成功！');
-    } catch (err) {
-      console.error(err);
-      showCustomAlert('恢复失败：无法解析该数据，请确保内容完整无误。');
-    }
+      currentShareData = null; shareActionArea.classList.remove('show');
+      document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
+      updateUIBasedOnMode();
+      renderCoin(); renderWheelOptions(); drawWheel(); renderHistory(); loadAlmanac(); scheduleSave();
+      importArea.style.display = 'none'; showCustomAlert('🎉 数据恢复成功！');
+    } catch (err) { showCustomAlert('恢复失败：无法解析该数据。'); }
   }
 
-  /* ========================================================= */
-
+  // 初始化
   loadState();
   frontText.value = state.frontText; backText.value = state.backText;
   almanacToggle.checked = state.almanacEnabled;
-  renderCoin(); renderHistory(); loadAlmanac();
+  document.querySelectorAll('.mode-tab').forEach(t => t.classList.toggle('active', t.dataset.mode === state.mode));
+  updateUIBasedOnMode();
+  renderCoin(); renderWheelOptions(); drawWheel(); renderHistory(); loadAlmanac();
 })();
 </script>
 </body>
