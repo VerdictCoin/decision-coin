@@ -42,15 +42,9 @@
   .head h1 { font-size: 22px; letter-spacing: .04em; margin: 0 0 6px; }
 
   .almanac-bar {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 16px;
-    font-size: 13px;
-    line-height: 1.6;
-    color: var(--muted);
-    box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 16px; font-size: 13px;
+    line-height: 1.6; color: var(--muted); box-shadow: 0 4px 12px rgba(0,0,0,.02);
   }
   .almanac-bar .almanac-row { display: flex; gap: 8px; margin-bottom: 4px; }
   .almanac-bar .almanac-row:last-child { margin-bottom: 0; }
@@ -61,170 +55,92 @@
   .almanac-bar[hidden] { display: none; }
 
   .question-wrap {
-    background: #fff;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    padding: 12px 16px;
-    margin-bottom: 20px;
-    box-shadow: 0 4px 12px rgba(0,0,0,.02);
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.02);
     transition: opacity 0.3s;
   }
   .question-wrap input {
-    width: 100%; border: none; outline: none;
-    font: inherit; font-size: 16px; color: var(--ink);
-    background: transparent;
+    width: 100%; border: none; outline: none; font: inherit; font-size: 16px; color: var(--ink); background: transparent;
   }
   .question-wrap input::placeholder { color: #b3a99a; }
 
   .stage {
-    position: relative;
-    height: 240px;
-    display: grid;
-    place-items: center;
-    perspective: 1200px;
-    margin: 10px 0;
+    position: relative; height: 240px; display: grid; place-items: center;
+    perspective: 1200px; margin: 10px 0;
   }
   .coin-shadow {
-    position: absolute;
-    bottom: 24px;
-    width: 150px; height: 18px;
+    position: absolute; bottom: 24px; width: 150px; height: 18px;
     background: radial-gradient(ellipse at center, rgba(90,70,30,.25), transparent 70%);
-    filter: blur(2px);
-    transition: transform 0.2s, opacity 0.2s;
+    filter: blur(2px); transition: transform 0.2s, opacity 0.2s;
   }
-  
   .coin {
-    position: relative;
-    width: clamp(160px, 48vw, 200px);
-    aspect-ratio: 1;
-    transform-style: preserve-3d;
-    cursor: grab;
-    border-radius: 50%;
-    outline: none;
-    will-change: transform;
-    transform: translateZ(0);
+    position: relative; width: clamp(160px, 48vw, 200px); aspect-ratio: 1;
+    transform-style: preserve-3d; cursor: grab; border-radius: 50%; outline: none;
+    will-change: transform; transform: translateZ(0);
   }
   .coin:active { cursor: grabbing; }
   .coin.charging { transform: scale(0.95); transition: transform 0.1s; }
   .face {
-    position: absolute; inset: 0;
-    backface-visibility: hidden;
-    -webkit-backface-visibility: hidden;
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
   }
   .face.back { transform: rotateY(180deg); }
   
   .face-inner {
-    position: absolute; inset: 0;
-    border-radius: 50%;
-    overflow: hidden;
-    display: grid;
-    place-items: center;
-    isolation: isolate;
-    transform: translateZ(0);
+    position: absolute; inset: 0; border-radius: 50%; overflow: hidden;
+    display: grid; place-items: center; isolation: isolate; transform: translateZ(0);
   }
-  .face-inner::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 10;
-  }
+  .face-inner::after { content: ''; position: absolute; inset: 0; z-index: 10; }
 
   .face-inner.metal {
-    background:
-      radial-gradient(circle at 32% 26%, #fffdf2 0%, #f7ecc2 12%, #e0c25c 34%,
-        #b8912b 58%, #e8d27a 78%, #8f6d16 100%);
-    box-shadow:
-      inset 0 0 0 5px rgba(255,255,255,.35),
-      inset 0 0 0 7px rgba(140,105,25,.25),
-      inset 0 0 26px rgba(90,60,0,.35),
-      inset 0 -14px 26px rgba(0,0,0,.22),
-      0 10px 22px rgba(80,55,0,.18);
+    background: radial-gradient(circle at 32% 26%, #fffdf2 0%, #f7ecc2 12%, #e0c25c 34%, #b8912b 58%, #e8d27a 78%, #8f6d16 100%);
+    box-shadow: inset 0 0 0 5px rgba(255,255,255,.35), inset 0 0 0 7px rgba(140,105,25,.25), inset 0 0 26px rgba(90,60,0,.35), inset 0 -14px 26px rgba(0,0,0,.22), 0 10px 22px rgba(80,55,0,.18);
     color: #4a3708;
   }
   .face-inner.metal::before {
-    content: "";
-    position: absolute; inset: 12px;
-    border-radius: 50%;
-    border: 1.5px dashed rgba(120,90,20,.35);
-    pointer-events: none;
+    content: ""; position: absolute; inset: 12px; border-radius: 50%;
+    border: 1.5px dashed rgba(120,90,20,.35); pointer-events: none;
   }
   .face-inner.metal .label {
-    font-size: clamp(18px, 5vw, 24px);
-    font-weight: 800;
-    text-align: center;
-    padding: 0 18px;
-    line-height: 1.25;
-    text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.15);
-    word-break: break-word;
+    font-size: clamp(18px, 5vw, 24px); font-weight: 800; text-align: center;
+    padding: 0 18px; line-height: 1.25; text-shadow: 0 1px 0 rgba(255,255,255,.45), 0 -1px 0 rgba(0,0,0,.15); word-break: break-word;
     pointer-events: none;
   }
   .face-inner img {
-    position: absolute; inset: 0;
-    width: 100%; height: 100%;
-    object-fit: cover;
-    display: none;
-    pointer-events: none;
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: none; pointer-events: none;
   }
   .face-inner.has-img img { display: block; }
   .face-inner.has-img { background: #1c1a17; }
   .face-inner.has-img .label {
-    position: absolute; left: 0; right: 0; bottom: 0;
-    padding: 26px 12px 12px;
-    font-size: 14px; font-weight: 700;
-    color: #fff;
-    text-align: center;
-    background: linear-gradient(transparent, rgba(0,0,0,.72));
-    text-shadow: 0 1px 3px rgba(0,0,0,.6);
+    position: absolute; left: 0; right: 0; bottom: 0; padding: 26px 12px 12px;
+    font-size: 14px; font-weight: 700; color: #fff; text-align: center;
+    background: linear-gradient(transparent, rgba(0,0,0,.72)); text-shadow: 0 1px 3px rgba(0,0,0,.6);
   }
 
   .charge-bar-wrap {
-    width: 60%;
-    height: 4px;
-    background: #e8e1d4;
-    border-radius: 2px;
-    margin: 0 auto 8px;
-    overflow: hidden;
-    opacity: 0;
-    transition: opacity 0.2s;
+    width: 60%; height: 4px; background: #e8e1d4; border-radius: 2px;
+    margin: 0 auto 8px; overflow: hidden; opacity: 0; transition: opacity 0.2s;
   }
   .charge-bar-wrap.show { opacity: 1; }
   .charge-bar {
-    height: 100%;
-    width: 0%;
-    background: var(--primary);
-    border-radius: 2px;
-    transition: background 0.3s;
+    height: 100%; width: 0%; background: var(--primary); border-radius: 2px; transition: background 0.3s;
   }
   .charge-bar.auspicious { background: var(--auspicious); }
   .charge-bar.inauspicious { background: var(--inauspicious); }
 
   .hour-info {
-    text-align: center;
-    font-size: 13px;
-    margin-bottom: 10px;
-    min-height: 20px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 6px;
+    text-align: center; font-size: 13px; margin-bottom: 10px; min-height: 20px;
+    display: flex; justify-content: center; align-items: center; gap: 6px;
   }
-  .hour-info .badge {
-    display: inline-block;
-    padding: 2px 10px;
-    border-radius: 999px;
-    font-weight: 700;
-    font-size: 12px;
-  }
+  .hour-info .badge { display: inline-block; padding: 2px 10px; border-radius: 999px; font-weight: 700; font-size: 12px; }
   .hour-info .badge.吉 { background: #e6f2ed; color: var(--auspicious); }
   .hour-info .badge.凶 { background: #fbeae7; color: var(--inauspicious); }
   .hour-info .tian-shen { font-size: 11px; color: #a79c8a; }
 
   .tip { text-align: center; font-size: 13px; color: #a79c8a; margin-bottom: 20px; }
 
-  .result-box { text-align: center; margin: 10px 0 20px; min-height: 90px; }
+  .result-box { text-align: center; margin: 10px 0 10px; min-height: 90px; }
   .result {
-    font-size: 15px; color: #5a5146; opacity: 0; transform: translateY(10px);
-    transition: opacity .4s, transform .4s;
+    font-size: 15px; color: #5a5146; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s;
   }
   .result.show { opacity: 1; transform: none; }
   .result strong { color: var(--ink); font-size: 24px; display: inline-block; margin-top: 6px; }
@@ -233,15 +149,14 @@
   .motivation {
     font-size: 14px; color: var(--primary); margin-top: 16px; padding: 12px 20px;
     background: #e6f2ed; border-radius: 12px; line-height: 1.6;
-    opacity: 0; transform: translateY(10px);
-    transition: opacity .5s ease-out .2s, transform .5s ease-out .2s;
+    opacity: 0; transform: translateY(10px); transition: opacity .5s ease-out .2s, transform .5s ease-out .2s;
     font-weight: 500; display: none;
   }
   .motivation.show { opacity: 1; transform: none; display: block; }
 
   .feedback {
     display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
-    margin-bottom: 20px; font-size: 13px; color: var(--muted);
+    margin-bottom: 12px; font-size: 13px; color: var(--muted);
     opacity: 0; transition: opacity 0.3s;
   }
   .feedback.show { opacity: 1; }
@@ -251,6 +166,23 @@
     border: 1px solid #ddd5c6; background: #fff; color: #4a443c; cursor: pointer;
   }
   .feedback button:disabled { opacity: .45; cursor: default; }
+
+  /* 👇 新增：分享按钮样式 */
+  .share-wrap {
+    text-align: center;
+    margin-bottom: 20px;
+    display: none;
+    animation: fadeIn 0.4s;
+  }
+  .share-wrap.show { display: block; }
+  .share-btn {
+    background: #fff; color: var(--primary); border: 1px solid var(--primary);
+    padding: 10px 24px; border-radius: 999px; font-size: 14px; font-weight: 700;
+    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
+    box-shadow: 0 4px 12px rgba(47,111,94,.1);
+  }
+  .share-btn:active { transform: scale(0.96); }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
   .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
   .panel.locked { opacity: 0.6; pointer-events: none; }
@@ -293,58 +225,44 @@
   .h-hour { font-size: 11px; color: #a79c8a; }
   .empty { color: #a79c8a; justify-content: center; align-items: center; padding: 20px 0; }
 
-  .backup-actions {
-    display: flex;
-    gap: 8px;
-    margin-top: 12px;
-    border-top: 1px dashed #eee7db;
-    padding-top: 12px;
-  }
+  .backup-actions { display: flex; gap: 8px; margin-top: 12px; border-top: 1px dashed #eee7db; padding-top: 12px; }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
-  .import-area {
-    display: none;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px dashed #eee7db;
-  }
+  .import-area { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eee7db; }
   .import-area textarea {
-    width: 100%;
-    height: 80px;
-    padding: 8px;
-    border: 1px solid #ddd5c6;
-    border-radius: 8px;
-    background: #fdfbf7;
-    font-size: 12px;
-    resize: none;
-    margin-bottom: 8px;
+    width: 100%; height: 80px; padding: 8px; border: 1px solid #ddd5c6; border-radius: 8px;
+    background: #fdfbf7; font-size: 12px; resize: none; margin-bottom: 8px;
   }
 
   .foot { text-align: center; font-size: 12px; color: #a79c8a; margin-top: 18px; line-height: 1.6; }
 
-  /* 👇 新增：自定义弹窗样式，替代原生 alert */
-  .custom-alert-overlay {
-    position: fixed; top: 0; left: 0; right: 0; bottom: 0;
-    background: rgba(0,0,0,0.4); z-index: 9999;
-    display: flex; justify-content: center; align-items: center;
-  }
-  .custom-alert-box {
-    background: #fff; border-radius: 14px; width: 300px;
-    padding: 24px; text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+  /* 自定义弹窗 & 分享大图遮罩 */
+  .custom-overlay {
+    position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 9999;
+    display: flex; justify-content: center; align-items: center; flex-direction: column; padding: 20px;
     animation: popIn 0.2s ease-out;
   }
-  @keyframes popIn {
-    0% { transform: scale(0.9); opacity: 0; }
-    100% { transform: scale(1); opacity: 1; }
+  @keyframes popIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+  
+  .custom-alert-box {
+    background: #fff; border-radius: 14px; width: 300px; padding: 24px; text-align: center;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.1);
   }
-  .custom-alert-content { 
-    font-size: 15px; line-height: 1.6; margin-bottom: 24px; 
-    color: var(--ink); text-align: left; white-space: pre-wrap;
-  }
+  .custom-alert-content { font-size: 15px; line-height: 1.6; margin-bottom: 24px; color: var(--ink); text-align: left; white-space: pre-wrap; }
   .custom-alert-btn {
     width: 100%; padding: 12px; border-radius: 10px; border: none;
-    background: var(--primary); color: #fff; font-size: 16px; font-weight: 700;
-    cursor: pointer;
+    background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
+  }
+
+  /* 分享图片专用 */
+  .share-img-box {
+    width: 100%; max-width: 340px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    display: block; margin-bottom: 20px;
+  }
+  .share-tip-text { color: #fff; font-size: 14px; text-align: center; margin-bottom: 20px; font-weight: 500; }
+  .close-share-btn {
+    background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.5);
+    padding: 10px 30px; border-radius: 999px; font-size: 14px; cursor: pointer;
   }
 </style>
 </head>
@@ -387,6 +305,11 @@
   <div class="result-box">
     <div class="result" id="result" aria-live="polite"></div>
     <div class="motivation" id="motivation"></div>
+  </div>
+
+  <!-- 👇 分享按钮 -->
+  <div class="share-wrap" id="shareWrap">
+    <button class="share-btn" id="genShareBtn">📸 生成分享卡片</button>
   </div>
 
   <div class="feedback" id="feedback" hidden>
@@ -457,12 +380,19 @@
   <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机 (50% / 50%)。</p></footer>
 </div>
 
-<!-- 👇 新增：自定义弹窗 HTML 结构 -->
-<div id="customAlert" class="custom-alert-overlay" style="display: none;">
+<!-- 自定义弹窗 -->
+<div id="customAlert" class="custom-overlay" style="display: none;">
   <div class="custom-alert-box">
     <div class="custom-alert-content" id="customAlertText"></div>
     <button class="custom-alert-btn" id="customAlertBtn">确定</button>
   </div>
+</div>
+
+<!-- 分享图片全屏遮罩 -->
+<div id="shareModal" class="custom-overlay" style="display: none;">
+  <div class="share-tip-text">长按图片即可保存或发送给朋友</div>
+  <img id="shareImage" class="share-img-box" alt="分享卡片">
+  <button class="close-share-btn" id="closeShareBtn">关闭</button>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/lunar-javascript@1.7.3/lunar.js"></script>
@@ -470,13 +400,15 @@
 (function () {
   'use strict';
 
-  // --- 自定义弹窗逻辑替换 alert ---
   function showCustomAlert(msg) {
     document.getElementById('customAlertText').innerText = msg;
     document.getElementById('customAlert').style.display = 'flex';
   }
   document.getElementById('customAlertBtn').addEventListener('click', () => {
     document.getElementById('customAlert').style.display = 'none';
+  });
+  document.getElementById('closeShareBtn').addEventListener('click', () => {
+    document.getElementById('shareModal').style.display = 'none';
   });
 
   const KEY = 'decision-coin-v6';
@@ -522,6 +454,7 @@
   const imgFront = $('#imgFront'), imgBack = $('#imgBack');
   const labelFront = $('#labelFront'), labelBack = $('#labelBack');
   const resultEl = $('#result'), motivationEl = $('#motivation'), feedbackEl = $('#feedback');
+  const shareWrap = $('#shareWrap'), genShareBtn = $('#genShareBtn');
   const questionInput = $('#questionInput'), questionWrap = $('#questionWrap');
   const frontText = $('#frontText'), backText = $('#backText');
   const frontFile = $('#frontFile'), backFile = $('#backFile');
@@ -543,6 +476,7 @@
   let lastRecord = null, saveTimer = null;
   let audioCtx = null, chargeOscObj = null, currentAlmanac = null;
   let animRaf = null;
+  let currentShareData = null; // 用于暂存分享卡片所需数据
 
   function getDailyQuotes() {
     const todayStr = new Date().toDateString();
@@ -559,7 +493,7 @@
 
   document.addEventListener('contextmenu', e => {
     const tag = e.target.tagName.toLowerCase();
-    if (tag !== 'input' && tag !== 'textarea') {
+    if (tag !== 'input' && tag !== 'textarea' && tag !== 'img') {
       e.preventDefault();
     }
   });
@@ -735,6 +669,7 @@
     settingsPanel.classList.add('locked');
     if (settingsPanel.hasAttribute('open')) settingsPanel.removeAttribute('open');
     resultEl.classList.remove('show'); motivationEl.classList.remove('show');
+    shareWrap.classList.remove('show'); // 隐藏分享按钮
     feedbackEl.hidden = true;
     questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
 
@@ -794,6 +729,15 @@
     motivationEl.textContent = randomQuote;
     motivationEl.classList.add('show');
 
+    // 保存当前状态供分享使用
+    currentShareData = {
+      question: snap.question,
+      result: text,
+      quote: randomQuote,
+      hourLuck: snap.hourLuck
+    };
+    shareWrap.classList.add('show'); // 显示分享按钮
+
     feedbackEl.hidden = false; feedbackEl.classList.add('show');
     feedbackEl.querySelector('.fb-tip').textContent = '看到结果，你的第一反应是？';
     feedbackEl.querySelectorAll('button').forEach((b) => { b.disabled = false; });
@@ -804,6 +748,98 @@
     lastRecord = record;
     saveState(); renderHistory();
   }
+
+  /* ================= 核心：Canvas 生成分享卡片 ================= */
+  genShareBtn.addEventListener('click', () => {
+    if (!currentShareData) return;
+
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const width = 750;
+    const height = 1000;
+    canvas.width = width;
+    canvas.height = height;
+
+    // 1. 绘制背景
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#f2ede3');
+    bgGrad.addColorStop(1, '#fffaf0');
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, width, height);
+
+    // 2. 绘制主卡片（白色圆角）
+    const cardX = 50, cardY = 150, cardW = 650, cardH = 700;
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+    ctx.fill();
+    ctx.shadowColor = 'rgba(0,0,0,0.05)';
+    ctx.shadowBlur = 20;
+    ctx.shadowOffsetY = 10;
+    ctx.fill();
+    ctx.shadowColor = 'transparent'; // 重置阴影
+
+    // 3. 顶部大标题
+    ctx.fillStyle = '#2b2620';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('电子决策币', width / 2, 100);
+
+    // 4. 分隔线与吉凶
+    ctx.fillStyle = '#8a8072';
+    ctx.font = '24px sans-serif';
+    ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, 220);
+
+    // 5. 问题
+    ctx.fillStyle = '#5a5146';
+    ctx.font = '28px sans-serif';
+    const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
+    ctx.fillText(qText, width / 2, 320);
+
+    // 6. 结果文字
+    ctx.fillStyle = '#2b2620';
+    ctx.font = 'bold 80px sans-serif';
+    ctx.fillText(currentShareData.result, width / 2, 440);
+
+    // 7. 励志语录背景框
+    const quoteBoxX = 100, quoteBoxY = 540, quoteBoxW = 550, quoteBoxH = 180;
+    ctx.fillStyle = '#e6f2ed';
+    ctx.beginPath();
+    ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16);
+    ctx.fill();
+
+    // 8. 励志语录文字（自动换行）
+    ctx.fillStyle = '#2f6f5e';
+    ctx.font = '28px sans-serif';
+    const quoteStr = currentShareData.quote;
+    const words = quoteStr.split('');
+    let line = '';
+    let lineY = quoteBoxY + 60;
+    
+    for (let n = 0; n < words.length; n++) {
+      const testLine = line + words[n];
+      const metrics = ctx.measureText(testLine);
+      if (metrics.width > quoteBoxW - 60 && n > 0) {
+        ctx.fillText(line, width / 2, lineY);
+        line = words[n];
+        lineY += 44;
+      } else {
+        line = testLine;
+      }
+    }
+    ctx.fillText(line, width / 2, lineY);
+
+    // 9. 底部网站信息
+    ctx.fillStyle = '#a79c8a';
+    ctx.font = '24px sans-serif';
+    ctx.fillText('—— 来自「电子决策币」', width / 2, 900);
+    ctx.fillText('verdictcoin.github.io/decision-coin', width / 2, 940);
+
+    // 10. 生成图片并显示
+    const dataUrl = canvas.toDataURL('image/png');
+    document.getElementById('shareImage').src = dataUrl;
+    document.getElementById('shareModal').style.display = 'flex';
+  });
 
   function compressImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
@@ -924,7 +960,6 @@
 
   /* ================= 数据导出/导入逻辑 ================= */
 
-  // 导出数据
   exportBtn.addEventListener('click', () => {
     const backupData = JSON.parse(JSON.stringify(state));
     backupData.frontImg = null;
@@ -964,7 +999,6 @@
     }
   });
 
-  // 触发导入（统一弹出面板）
   importBtn.addEventListener('click', () => {
     importArea.style.display = 'block';
     pasteBox.value = '';
@@ -976,7 +1010,6 @@
     }
   });
 
-  // 一键粘贴剪贴板内容 (兼容微信)
   pasteFromClipboardBtn.addEventListener('click', async () => {
     try {
       const text = await navigator.clipboard.readText();
@@ -992,24 +1025,20 @@
     }
   });
 
-  // 取消粘贴
   cancelPasteBtn.addEventListener('click', () => {
     importArea.style.display = 'none';
   });
 
-  // 确认文本恢复
   confirmPasteBtn.addEventListener('click', () => {
     const val = pasteBox.value.trim();
     if (!val) { showCustomAlert('请先粘贴备份文本！'); return; }
     processImportData(val);
   });
 
-  // 点击“从本地文件导入”
   selectFileBtn.addEventListener('click', () => {
     importFile.click();
   });
 
-  // 处理导入的文件
   importFile.addEventListener('change', (e) => {
     const file = e.target.files[0];
     if (!file) return;
@@ -1022,7 +1051,6 @@
     reader.readAsText(file);
   });
 
-  // 核心恢复逻辑
   function processImportData(jsonString) {
     try {
       const importedData = JSON.parse(jsonString);
