@@ -45,7 +45,6 @@
   }
   .app { max-width: 440px; margin: 0 auto; }
 
-  /* 顶部模式切换 */
   .mode-tabs {
     display: flex; background: #e8e1d4; border-radius: 12px; padding: 4px; margin-bottom: 16px;
   }
@@ -85,7 +84,6 @@
   }
   .question-wrap input::placeholder { color: #b3a99a; }
 
-  /* 硬币区 */
   .stage {
     position: relative; height: 240px; display: grid; place-items: center;
     perspective: 1200px; margin: 10px 0;
@@ -138,7 +136,6 @@
     background: linear-gradient(transparent, rgba(0,0,0,.72)); text-shadow: 0 1px 3px rgba(0,0,0,.6);
   }
 
-  /* 转盘区 */
   .wheel-stage {
     position: relative; display: flex; justify-content: center; align-items: center;
     margin: 20px 0 30px; flex-direction: column;
@@ -177,7 +174,6 @@
   .charge-bar.auspicious { background: var(--auspicious); }
   .charge-bar.inauspicious { background: var(--inauspicious); }
 
-  /* 时辰提示 */
   .hour-info {
     text-align: center; font-size: 13px; margin-top: 10px; margin-bottom: 20px;
     display: flex; justify-content: center; align-items: center; gap: 6px;
@@ -318,7 +314,6 @@
 <body>
 <div class="app">
   
-  <!-- 顶部模式切换 -->
   <div class="mode-tabs" id="modeTabs">
     <div class="mode-tab active" data-mode="coin">🪙 硬币</div>
     <div class="mode-tab" data-mode="wheel">🎡 转盘</div>
@@ -935,94 +930,126 @@
   function drawShareCard(bgImage) {
     const canvas = document.createElement('canvas'); 
     const ctx = canvas.getContext('2d');
-    const width = 750, height = 1000; 
+    const width = 750;
+    // 动态高度，基础高度 1000，如果有图会拉长，但 Canvas 不能动态，所以固定 1200 应对长图
+    const height = 1200; 
     canvas.width = width; canvas.height = height;
     
-    // 1. 背景绘制
-    if (bgImage) {
-      // 图片铺满全屏
-      const scale = Math.max(width / bgImage.width, height / bgImage.height);
-      const drawW = bgImage.width * scale;
-      const drawH = bgImage.height * scale;
-      const drawX = (width - drawW) / 2;
-      const drawY = (height - drawH) / 2;
-      
-      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
-      
-      // 加一层深色遮罩，保证文字清晰可见
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
-      ctx.fillRect(0, 0, width, height);
-    } else {
-      // 无图时，使用米色渐变背景
-      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-      bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
-      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
-    }
+    // 1. 外部背景铺米色
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+    bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
+    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
 
-    // 2. 顶部大标题
-    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
+    // 2. 顶部大标题 (白底黑字)
+    ctx.fillStyle = '#2b2620';
     ctx.font = 'bold 48px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 120);
+    ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 100);
 
-    let contentY = 300; // 统一文字起始 Y 轴
+    // 3. 内部主卡片 (白底，带阴影)
+    const cardX = 50, cardY = 160, cardW = 650;
+    let cardH = 800; // 预估卡片高度
+    if (bgImage) {
+      // 如果图片很高，卡片撑开
+      const maxImgW = cardW - 60; // 590
+      let imgRatio = bgImage.height / bgImage.width;
+      let calcImgH = maxImgW * imgRatio;
+      if (calcImgH > 450) calcImgH = 450; // 限制最大高度
+      cardH = calcImgH + 550; // 图片高度 + 文字预留高度
+    }
 
-    // 3. 吉凶
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    if (ctx.roundRect) { ctx.roundRect(cardX, cardY, cardW, cardH, 24); } else { ctx.rect(cardX, cardY, cardW, cardH); }
+    ctx.fill();
+    ctx.shadowColor = 'rgba(0,0,0,0.06)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10; ctx.fill();
+    ctx.shadowColor = 'transparent'; // 重置阴影
+
+    let contentY = cardY + 60; // 卡片内 Y 坐标
+
+    // 4. 绘制图片 (等比例缩放，不裁剪，类似 contain)
+    if (bgImage) {
+      const maxImgW = cardW - 60;
+      const maxImgH = 450;
+      let imgW = bgImage.width;
+      let imgH = bgImage.height;
+      
+      const scale = Math.min(maxImgW / imgW, maxImgH / imgH);
+      const drawW = imgW * scale;
+      const drawH = imgH * scale;
+      
+      const imgX = cardX + (cardW - drawW) / 2; // 水平居中
+      const imgY = cardY + 40; // 离卡片顶部 40
+      
+      // 图片微弱圆角
+      ctx.save();
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(imgX, imgY, drawW, drawH, 12); } else { ctx.rect(imgX, imgY, drawW, drawH); }
+      ctx.clip();
+      ctx.drawImage(bgImage, imgX, imgY, drawW, drawH);
+      ctx.restore();
+      
+      contentY = imgY + drawH + 60; // 文字从图片正下方开始
+    }
+
+    // 5. 吉凶
     if (currentShareData.hourLuck) {
-      ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#8a8072'; 
+      ctx.fillStyle = '#8a8072'; 
       ctx.font = '26px sans-serif';
       ctx.fillText(currentShareData.hourLuck, width / 2, contentY);
       contentY += 60;
     }
 
-    // 4. 问题
-    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.9)' : '#5a5146'; 
+    // 6. 问题
+    ctx.fillStyle = '#5a5146'; 
     ctx.font = '28px sans-serif';
     ctx.fillText(currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结', width / 2, contentY);
-    contentY += 80;
+    contentY += 75;
 
-    // 5. 结果大字
-    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620'; 
+    // 7. 结果大字
+    ctx.fillStyle = '#2b2620'; 
     ctx.font = 'bold 90px sans-serif'; 
     ctx.fillText(currentShareData.result, width / 2, contentY);
     contentY += 100;
 
-    // 6. 语录框
-    const quoteBoxX = 75, quoteBoxY = contentY, quoteBoxW = 600, quoteBoxH = 200;
-    if (bgImage) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; 
-    } else {
-      ctx.fillStyle = '#e6f2ed'; 
-    }
-    ctx.beginPath(); 
-    ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 20); 
+    // 8. 极简语录 (绿色细竖线 + 绿色文字)
+    const lineX = 100; // 竖线 X 坐标
+    const textX = 130; // 文字 X 坐标
+    ctx.font = '30px sans-serif';
+    
+    // 画竖线
+    ctx.fillStyle = '#2f6f5e';
+    ctx.beginPath();
+    ctx.roundRect(lineX, contentY - 30, 6, 90, 3); // 高90的圆角竖线
     ctx.fill();
 
-    // 7. 语录文字
-    ctx.fillStyle = bgImage ? '#ffffff' : '#2f6f5e'; 
-    ctx.font = '30px sans-serif';
+    // 画语录文字 (最多支持3行)
+    ctx.fillStyle = '#2f6f5e';
     const words = currentShareData.quote.split(''); 
     let line = ''; 
-    let lineY = quoteBoxY + 75;
+    let lineY = contentY;
+    
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n];
-      if (ctx.measureText(testLine).width > quoteBoxW - 80 && n > 0) {
-        ctx.fillText(line, width / 2, lineY); 
+      // 注意这里左对齐，所以计算宽度用 textX 起始
+      if (ctx.measureText(testLine).width > cardW - 200 && n > 0) {
+        ctx.fillText(line, textX, lineY, cardW - 200); 
         line = words[n]; 
         lineY += 46;
       } else { 
         line = testLine; 
       }
     }
-    ctx.fillText(line, width / 2, lineY);
+    ctx.fillText(line, textX, lineY, cardW - 200);
 
-    // 8. 底部信息
-    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.6)' : '#a79c8a'; 
+    // 9. 底部落款
+    ctx.fillStyle = '#a79c8a'; 
     ctx.font = '24px sans-serif';
-    ctx.fillText('—— 来自「电子决策」', width / 2, 940);
+    ctx.fillText('—— 来自「电子决策」', width / 2, cardY + cardH - 50);
 
-    // 使用 toDataURL 保证微信能长按保存
+    // 输出图片
     try {
+      // 微信端兼容性最好的是 toDataURL
       const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
       document.getElementById('shareImage').src = dataUrl;
       document.getElementById('shareModal').style.display = 'flex';
@@ -1213,7 +1240,6 @@
     } catch (err) { showCustomAlert('恢复失败：无法解析该数据。'); }
   }
 
-  // 初始化
   loadState();
   frontText.value = state.frontText; backText.value = state.backText;
   almanacToggle.checked = state.almanacEnabled;
