@@ -211,15 +211,20 @@
   .backup-actions { display: flex; gap: 8px; margin-top: 12px; border-top: 1px dashed #eee7db; padding-top: 12px; }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
+  /* 👇 分享按钮移到历史记录外面下方 */
   .share-action-area {
-    margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eee7db; display: none;
+    margin-bottom: 12px; display: none;
+    animation: fadeIn 0.4s;
   }
   .share-action-area.show { display: block; }
   .share-btn {
-    width: 100%; padding: 10px; background: #f0f7f4; color: var(--primary);
-    border: 1px solid #bcd9cf; border-radius: 8px; font-size: 13px; font-weight: 700;
-    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+    width: 100%; padding: 14px; background: var(--primary); color: #fff;
+    border: none; border-radius: 14px; font-size: 15px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+    box-shadow: 0 4px 12px rgba(47,111,94,.25);
+    transition: transform 0.1s;
   }
+  .share-btn:active { transform: scale(0.98); }
 
   .import-area { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eee7db; }
   .import-area textarea {
@@ -341,11 +346,6 @@
     <summary>历史记录 <span class="count" id="historyCount"></span></summary>
     <div class="panel-body">
       <ul id="historyList" class="history"></ul>
-      
-      <div class="share-action-area" id="shareActionArea">
-        <button class="share-btn" id="genShareBtn">📸 生成分享卡片（最近一次结果）</button>
-      </div>
-
       <button id="clearHistory" type="button" class="mini danger" style="margin-top:12px;">清空历史</button>
       
       <div class="backup-actions">
@@ -365,6 +365,11 @@
       </div>
     </div>
   </details>
+
+  <!-- 👇 移到外面的分享按钮 -->
+  <div class="share-action-area" id="shareActionArea">
+    <button class="share-btn" id="genShareBtn">📸 生成专属分享卡片</button>
+  </div>
 
   <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机 (50% / 50%)。</p></footer>
 </div>
@@ -463,7 +468,7 @@
   let lastRecord = null, saveTimer = null;
   let audioCtx = null, chargeOscObj = null, currentAlmanac = null;
   let animRaf = null;
-  let currentShareData = null;
+  let currentShareData = null; 
 
   function getDailyQuotes() {
     const todayStr = new Date().toDateString();
@@ -739,7 +744,10 @@
 
   /* ================= 核心：Canvas 生成分享卡片 (半透明 + 头像) ================= */
   genShareBtn.addEventListener('click', () => {
-    if (!currentShareData) return;
+    if (!currentShareData) {
+      showCustomAlert('请先抛掷一次硬币，才能生成分享卡片哦！');
+      return;
+    }
 
     let imgUrl = null;
     if (currentShareData.side === 'front' && state.frontImg) imgUrl = state.frontImg;
@@ -747,10 +755,31 @@
 
     if (imgUrl) {
       const bgImg = new Image();
-      bgImg.onload = () => drawShareCard(bgImg);
+      // 避免跨域污染画布
+      bgImg.crossOrigin = 'anonymous'; 
+      bgImg.onload = () => {
+        try {
+          drawShareCard(bgImg);
+        } catch (e) {
+          console.error(e);
+          showCustomAlert('生成图片失败，可能是图片跨域受限，建议重试或更换图片。');
+        }
+      };
+      bgImg.onerror = () => {
+        // 图片如果加载失败，降级画默认卡片
+        try {
+          drawShareCard(null); 
+        } catch (e) {
+          showCustomAlert('生成失败：' + e.message);
+        }
+      };
       bgImg.src = imgUrl;
     } else {
-      drawShareCard(null);
+      try {
+        drawShareCard(null);
+      } catch (e) {
+        showCustomAlert('生成失败：' + e.message);
+      }
     }
   });
 
@@ -762,17 +791,17 @@
     canvas.width = width;
     canvas.height = height;
 
+    let drawX, drawY, drawW, drawH;
+
     // 1. 绘制背景
     if (bgImage) {
       const scale = Math.max(width / bgImage.width, height / bgImage.height);
-      const drawW = bgImage.width * scale;
-      const drawH = bgImage.height * scale;
-      const drawX = (width - drawW) / 2;
-      const drawY = (height - drawH) / 2;
+      drawW = bgImage.width * scale;
+      drawH = bgImage.height * scale;
+      drawX = (width - drawW) / 2;
+      drawY = (height - drawH) / 2;
       
       ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
-      
-      // 覆盖一层半透明黑色遮罩
       ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
       ctx.fillRect(0, 0, width, height);
     } else {
@@ -783,9 +812,9 @@
       ctx.fillRect(0, 0, width, height);
     }
 
-    // 2. 绘制主卡片（半透明毛玻璃效果）
+    // 2. 绘制主卡片（半透明毛玻璃）
     const cardX = 50, cardY = 140, cardW = 650, cardH = 720;
-    ctx.fillStyle = bgImage ? 'rgba(255, 255, 255, 0.88)' : '#ffffff'; // 背景图时半透明
+    ctx.fillStyle = bgImage ? 'rgba(255, 255, 255, 0.88)' : '#ffffff'; 
     ctx.beginPath();
     if (ctx.roundRect) {
         ctx.roundRect(cardX, cardY, cardW, cardH, 24);
@@ -794,51 +823,44 @@
     }
     ctx.fill();
     
-    // 只在有背景图时加一层很淡的描边，增强质感
     if (bgImage) {
       ctx.strokeStyle = 'rgba(255,255,255,0.5)';
       ctx.lineWidth = 2;
       ctx.stroke();
     }
 
-    // 3. 绘制硬币头像（如果存在背景图片）
-    let contentStartY = 220; // 默认上方文字的起始高度
+    // 3. 绘制硬币头像（如果存在图片）
+    let contentStartY = 220; 
     if (bgImage) {
       const avatarRadius = 60;
       const avatarX = width / 2;
-      const avatarY = cardY + 90; // 在卡片顶部往下一点
+      const avatarY = cardY + 90;
       
       ctx.save();
       ctx.beginPath();
       ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
-      ctx.clip(); // 裁剪成圆形
-      
-      // 重新画一遍图片在这个圆形区域内
+      ctx.clip(); 
       ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
       ctx.restore();
 
-      // 给头像加个白边
       ctx.beginPath();
       ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 4;
       ctx.stroke();
       
-      // 因为加了头像，下面的文字要往下移
       contentStartY = 340; 
     }
 
-    // 4. 顶部大标题 (在卡片外面)
+    // 4. 顶部大标题
     ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
     ctx.font = 'bold 48px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('电子决策币', width / 2, 90);
 
-    // 5. 分隔线与吉凶
-    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#8a8072';
-    ctx.font = '24px sans-serif';
-    // 吉凶文字放入卡片内
+    // 5. 吉凶
     ctx.fillStyle = '#8a8072'; 
+    ctx.font = '24px sans-serif';
     ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, contentStartY);
 
     // 6. 问题
@@ -847,12 +869,12 @@
     const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
     ctx.fillText(qText, width / 2, contentStartY + 60);
 
-    // 7. 结果文字
+    // 7. 结果
     ctx.fillStyle = '#2b2620';
     ctx.font = 'bold 80px sans-serif';
     ctx.fillText(currentShareData.result, width / 2, contentStartY + 160);
 
-    // 8. 励志语录背景框
+    // 8. 励志框
     const quoteBoxX = 100;
     const quoteBoxY = contentStartY + 220; 
     const quoteBoxW = 550;
@@ -866,7 +888,7 @@
     }
     ctx.fill();
 
-    // 9. 励志语录文字（自动换行）
+    // 9. 语录文字
     ctx.fillStyle = '#2f6f5e';
     ctx.font = '28px sans-serif';
     const quoteStr = currentShareData.quote;
@@ -887,16 +909,20 @@
     }
     ctx.fillText(line, width / 2, lineY);
 
-    // 10. 底部网站信息 (在卡片外)
+    // 10. 底部信息
     ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#a79c8a';
     ctx.font = '24px sans-serif';
     ctx.fillText('—— 来自「电子决策币」', width / 2, 920);
     ctx.fillText('verdictcoin.github.io/decision-coin', width / 2, 960);
 
-    // 11. 生成图片并显示
-    const dataUrl = canvas.toDataURL('image/png');
-    document.getElementById('shareImage').src = dataUrl;
-    document.getElementById('shareModal').style.display = 'flex';
+    // 11. 生成图片 (改用 jpeg 减小体积)
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+      document.getElementById('shareImage').src = dataUrl;
+      document.getElementById('shareModal').style.display = 'flex';
+    } catch (e) {
+      showCustomAlert('图片生成受限（跨域），请尝试清除自定义图片后重试。');
+    }
   }
 
 
