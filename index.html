@@ -935,116 +935,99 @@
   function drawShareCard(bgImage) {
     const canvas = document.createElement('canvas'); 
     const ctx = canvas.getContext('2d');
-    const width = 750, height = 1150; 
+    const width = 750, height = 1000; 
     canvas.width = width; canvas.height = height;
     
-    // 1. 全局背景
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
-    ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
-
-    // 2. 顶部标题
-    ctx.fillStyle = '#2b2620'; 
-    ctx.font = 'bold 48px sans-serif'; 
-    ctx.textAlign = 'center';
-    ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 100);
-
-    // 3. 主卡片
-    const cardX = 50, cardY = 160, cardW = 650, cardH = 900;
-    ctx.fillStyle = '#ffffff'; 
-    ctx.beginPath(); ctx.roundRect(cardX, cardY, cardW, cardH, 24); 
-    ctx.shadowColor = 'rgba(0,0,0,0.08)'; ctx.shadowBlur = 20; ctx.shadowOffsetY = 10;
-    ctx.fill();
-    ctx.shadowColor = 'transparent'; 
-
-    let contentY = cardY + 80; 
-
-    // 4. 完整居中显示图片
+    // 1. 背景绘制
     if (bgImage) {
-      const maxImgW = cardW - 80; // 570
-      const maxImgH = 450; // 限制最大高度
-      let imgW = bgImage.width;
-      let imgH = bgImage.height;
+      // 图片铺满全屏
+      const scale = Math.max(width / bgImage.width, height / bgImage.height);
+      const drawW = bgImage.width * scale;
+      const drawH = bgImage.height * scale;
+      const drawX = (width - drawW) / 2;
+      const drawY = (height - drawH) / 2;
       
-      // 按比例缩放，完整显示图片
-      const scale = Math.min(maxImgW / imgW, maxImgH / imgH);
-      const drawW = imgW * scale;
-      const drawH = imgH * scale;
+      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
       
-      const imgX = cardX + (cardW - drawW) / 2;
-      const imgY = cardY + 50; 
-      
-      ctx.save();
-      ctx.beginPath();
-      ctx.roundRect(imgX, imgY, drawW, drawH, 16);
-      ctx.clip();
-      ctx.drawImage(bgImage, imgX, imgY, drawW, drawH);
-      ctx.restore();
-      
-      // 图片边框
-      ctx.beginPath(); ctx.roundRect(imgX, imgY, drawW, drawH, 16);
-      ctx.strokeStyle = 'rgba(0,0,0,0.05)'; ctx.lineWidth = 2; ctx.stroke();
-      
-      contentY = imgY + drawH + 60; // 文字从图片下方开始
+      // 加一层深色遮罩，保证文字清晰可见
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      // 无图时，使用米色渐变背景
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
+      ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
     }
 
-    // 5. 吉凶
+    // 2. 顶部大标题
+    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
+    ctx.font = 'bold 48px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 120);
+
+    let contentY = 300; // 统一文字起始 Y 轴
+
+    // 3. 吉凶
     if (currentShareData.hourLuck) {
-      ctx.fillStyle = '#8a8072'; 
+      ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#8a8072'; 
       ctx.font = '26px sans-serif';
       ctx.fillText(currentShareData.hourLuck, width / 2, contentY);
       contentY += 60;
     }
 
-    // 6. 问题
-    ctx.fillStyle = '#5a5146'; 
+    // 4. 问题
+    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.9)' : '#5a5146'; 
     ctx.font = '28px sans-serif';
     ctx.fillText(currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结', width / 2, contentY);
-    contentY += 70;
-
-    // 7. 结果
-    ctx.fillStyle = '#2b2620'; 
-    ctx.font = 'bold 80px sans-serif'; 
-    ctx.fillText(currentShareData.result, width / 2, contentY);
     contentY += 80;
 
-    // 8. 语录框
-    const quoteBoxH = 180;
-    const quoteBoxX = 100, quoteBoxY = contentY, quoteBoxW = 550;
-    ctx.fillStyle = '#e6f2ed'; 
-    ctx.beginPath(); ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16); ctx.fill();
+    // 5. 结果大字
+    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620'; 
+    ctx.font = 'bold 90px sans-serif'; 
+    ctx.fillText(currentShareData.result, width / 2, contentY);
+    contentY += 100;
 
-    // 9. 语录文字
-    ctx.fillStyle = '#2f6f5e'; 
-    ctx.font = '28px sans-serif';
+    // 6. 语录框
+    const quoteBoxX = 75, quoteBoxY = contentY, quoteBoxW = 600, quoteBoxH = 200;
+    if (bgImage) {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)'; 
+    } else {
+      ctx.fillStyle = '#e6f2ed'; 
+    }
+    ctx.beginPath(); 
+    ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 20); 
+    ctx.fill();
+
+    // 7. 语录文字
+    ctx.fillStyle = bgImage ? '#ffffff' : '#2f6f5e'; 
+    ctx.font = '30px sans-serif';
     const words = currentShareData.quote.split(''); 
     let line = ''; 
-    let lineY = quoteBoxY + 60;
+    let lineY = quoteBoxY + 75;
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n];
-      if (ctx.measureText(testLine).width > quoteBoxW - 60 && n > 0) {
+      if (ctx.measureText(testLine).width > quoteBoxW - 80 && n > 0) {
         ctx.fillText(line, width / 2, lineY); 
         line = words[n]; 
-        lineY += 44;
+        lineY += 46;
       } else { 
         line = testLine; 
       }
     }
     ctx.fillText(line, width / 2, lineY);
 
-    // 10. 底部信息
-    ctx.fillStyle = '#a79c8a'; 
-    ctx.font = '26px sans-serif';
-    ctx.fillText('—— 来自「电子决策」', width / 2, 1100);
+    // 8. 底部信息
+    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.6)' : '#a79c8a'; 
+    ctx.font = '24px sans-serif';
+    ctx.fillText('—— 来自「电子决策」', width / 2, 940);
 
-    if (canvas.toBlob) {
-      canvas.toBlob(function(blob) {
-        document.getElementById('shareImage').src = URL.createObjectURL(blob);
-        document.getElementById('shareModal').style.display = 'flex';
-      }, 'image/jpeg', 0.85);
-    } else {
-      document.getElementById('shareImage').src = canvas.toDataURL('image/jpeg', 0.85);
+    // 使用 toDataURL 保证微信能长按保存
+    try {
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.85);
+      document.getElementById('shareImage').src = dataUrl;
       document.getElementById('shareModal').style.display = 'flex';
+    } catch (e) {
+      showCustomAlert('生成图片受限（跨域），请尝试清除自定义图片后重试。');
     }
   }
 
