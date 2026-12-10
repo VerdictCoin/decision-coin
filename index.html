@@ -932,7 +932,7 @@
     const canvas = document.createElement('canvas'); 
     const ctx = canvas.getContext('2d');
     const width = 750;
-    const height = 1100; // 固定长图比例
+    const height = 1100; 
     canvas.width = width; canvas.height = height;
     
     const cardX = 50, cardY = 120, cardW = 650, cardH = 900, cardR = 32;
@@ -962,8 +962,8 @@
       const drawX = cardX + (cardW - drawW) / 2;
       const drawY = cardY + (cardH - drawH) / 2;
       
-      // 模糊效果（如果环境支持）
-      ctx.filter = 'blur(6px)'; 
+      // 👇 就在这里！把 6px 改成了 2px，模糊大幅降低
+      ctx.filter = 'blur(2px)'; 
       ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
       ctx.filter = 'none'; 
     } else {
@@ -985,7 +985,6 @@
     const resultText = currentShareData.result;
     const quoteText = currentShareData.quote;
 
-    // 语录自动换行
     ctx.font = '28px sans-serif';
     const quoteMaxW = 500;
     const words = quoteText.split('');
@@ -1003,7 +1002,6 @@
     const quoteLineH = 44;
     const quoteBlockH = lines.length * quoteLineH;
 
-    // 计算高度
     let hHour = currentShareData.hourLuck ? 40 : 0;
     let hQ = 40;
     let hRes = 100; 
@@ -1012,7 +1010,6 @@
     let totalH = hHour + (hHour?spacing:0) + hQ + spacing + hRes + spacing*1.5 + quoteBlockH;
     let startY = cardY + (cardH - totalH) / 2;
 
-    // 绘制文字
     ctx.textAlign = 'center';
 
     if (currentShareData.hourLuck) {
