@@ -138,7 +138,7 @@
 
   .tip { text-align: center; font-size: 13px; color: #a79c8a; margin-bottom: 20px; }
 
-  .result-box { text-align: center; margin: 10px 0 10px; min-height: 90px; }
+  .result-box { text-align: center; margin: 10px 0 20px; min-height: 90px; }
   .result {
     font-size: 15px; color: #5a5146; opacity: 0; transform: translateY(10px); transition: opacity .4s, transform .4s;
   }
@@ -156,7 +156,7 @@
 
   .feedback {
     display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center;
-    margin-bottom: 12px; font-size: 13px; color: var(--muted);
+    margin-bottom: 20px; font-size: 13px; color: var(--muted);
     opacity: 0; transition: opacity 0.3s;
   }
   .feedback.show { opacity: 1; }
@@ -166,23 +166,6 @@
     border: 1px solid #ddd5c6; background: #fff; color: #4a443c; cursor: pointer;
   }
   .feedback button:disabled { opacity: .45; cursor: default; }
-
-  /* 👇 新增：分享按钮样式 */
-  .share-wrap {
-    text-align: center;
-    margin-bottom: 20px;
-    display: none;
-    animation: fadeIn 0.4s;
-  }
-  .share-wrap.show { display: block; }
-  .share-btn {
-    background: #fff; color: var(--primary); border: 1px solid var(--primary);
-    padding: 10px 24px; border-radius: 999px; font-size: 14px; font-weight: 700;
-    cursor: pointer; display: inline-flex; align-items: center; gap: 6px;
-    box-shadow: 0 4px 12px rgba(47,111,94,.1);
-  }
-  .share-btn:active { transform: scale(0.96); }
-  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 
   .panel { background: #fff; border: 1px solid var(--line); border-radius: 14px; margin-bottom: 12px; overflow: hidden; }
   .panel.locked { opacity: 0.6; pointer-events: none; }
@@ -228,6 +211,20 @@
   .backup-actions { display: flex; gap: 8px; margin-top: 12px; border-top: 1px dashed #eee7db; padding-top: 12px; }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
+  /* 新增：将分享按钮移到历史记录内部的样式 */
+  .share-action-area {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px dashed #eee7db;
+    display: none;
+  }
+  .share-action-area.show { display: block; }
+  .share-btn {
+    width: 100%; padding: 10px; background: #f0f7f4; color: var(--primary);
+    border: 1px solid #bcd9cf; border-radius: 8px; font-size: 13px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+
   .import-area { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eee7db; }
   .import-area textarea {
     width: 100%; height: 80px; padding: 8px; border: 1px solid #ddd5c6; border-radius: 8px;
@@ -236,7 +233,6 @@
 
   .foot { text-align: center; font-size: 12px; color: #a79c8a; margin-top: 18px; line-height: 1.6; }
 
-  /* 自定义弹窗 & 分享大图遮罩 */
   .custom-overlay {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.7); z-index: 9999;
     display: flex; justify-content: center; align-items: center; flex-direction: column; padding: 20px;
@@ -254,7 +250,6 @@
     background: var(--primary); color: #fff; font-size: 16px; font-weight: 700; cursor: pointer;
   }
 
-  /* 分享图片专用 */
   .share-img-box {
     width: 100%; max-width: 340px; border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     display: block; margin-bottom: 20px;
@@ -307,11 +302,6 @@
     <div class="motivation" id="motivation"></div>
   </div>
 
-  <!-- 👇 分享按钮 -->
-  <div class="share-wrap" id="shareWrap">
-    <button class="share-btn" id="genShareBtn">📸 生成分享卡片</button>
-  </div>
-
   <div class="feedback" id="feedback" hidden>
     <span class="fb-tip">你的第一反应是？</span>
     <button type="button" data-feel="relieved">松了口气</button>
@@ -351,11 +341,17 @@
     </div>
   </details>
 
-  <details class="panel">
+  <details class="panel" id="historyPanel">
     <summary>历史记录 <span class="count" id="historyCount"></span></summary>
     <div class="panel-body">
       <ul id="historyList" class="history"></ul>
-      <button id="clearHistory" type="button" class="mini danger">清空历史</button>
+      
+      <!-- 👇 移入历史记录内部的分享区域 -->
+      <div class="share-action-area" id="shareActionArea">
+        <button class="share-btn" id="genShareBtn">📸 生成分享卡片（最近一次结果）</button>
+      </div>
+
+      <button id="clearHistory" type="button" class="mini danger" style="margin-top:12px;">清空历史</button>
       
       <div class="backup-actions">
         <button id="exportBtn" type="button" class="mini">📦 导出数据</button>
@@ -365,9 +361,7 @@
 
       <div class="import-area" id="importArea">
         <button id="pasteFromClipboardBtn" type="button" class="mini" style="width:100%; margin-bottom:8px; padding:10px; background:#f0f7f4; color:#2f6f5e; border-color:#bcd9cf; font-weight:700;">📋 一键粘贴剪贴板内容</button>
-        
         <textarea id="pasteBox" placeholder="若上方按钮无效，请长按此处手动粘贴备份文本"></textarea>
-        
         <div style="display:flex; gap:8px; margin-bottom: 8px;">
           <button id="cancelPasteBtn" type="button" class="mini" style="flex:1;">取消</button>
           <button id="confirmPasteBtn" type="button" class="mini" style="flex:2; background:#e6f2ed; color:#2f6f5e; border-color:#bcd9cf;">确认恢复</button>
@@ -380,7 +374,6 @@
   <footer class="foot"><p>设置和历史保存在本设备浏览器。结果绝对随机 (50% / 50%)。</p></footer>
 </div>
 
-<!-- 自定义弹窗 -->
 <div id="customAlert" class="custom-overlay" style="display: none;">
   <div class="custom-alert-box">
     <div class="custom-alert-content" id="customAlertText"></div>
@@ -388,7 +381,6 @@
   </div>
 </div>
 
-<!-- 分享图片全屏遮罩 -->
 <div id="shareModal" class="custom-overlay" style="display: none;">
   <div class="share-tip-text">长按图片即可保存或发送给朋友</div>
   <img id="shareImage" class="share-img-box" alt="分享卡片">
@@ -454,7 +446,7 @@
   const imgFront = $('#imgFront'), imgBack = $('#imgBack');
   const labelFront = $('#labelFront'), labelBack = $('#labelBack');
   const resultEl = $('#result'), motivationEl = $('#motivation'), feedbackEl = $('#feedback');
-  const shareWrap = $('#shareWrap'), genShareBtn = $('#genShareBtn');
+  const shareActionArea = $('#shareActionArea'), genShareBtn = $('#genShareBtn');
   const questionInput = $('#questionInput'), questionWrap = $('#questionWrap');
   const frontText = $('#frontText'), backText = $('#backText');
   const frontFile = $('#frontFile'), backFile = $('#backFile');
@@ -476,7 +468,7 @@
   let lastRecord = null, saveTimer = null;
   let audioCtx = null, chargeOscObj = null, currentAlmanac = null;
   let animRaf = null;
-  let currentShareData = null; // 用于暂存分享卡片所需数据
+  let currentShareData = null; // 暂存分享数据
 
   function getDailyQuotes() {
     const todayStr = new Date().toDateString();
@@ -669,7 +661,7 @@
     settingsPanel.classList.add('locked');
     if (settingsPanel.hasAttribute('open')) settingsPanel.removeAttribute('open');
     resultEl.classList.remove('show'); motivationEl.classList.remove('show');
-    shareWrap.classList.remove('show'); // 隐藏分享按钮
+    shareActionArea.classList.remove('show'); // 暂时隐藏分享按钮
     feedbackEl.hidden = true;
     questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
 
@@ -729,14 +721,17 @@
     motivationEl.textContent = randomQuote;
     motivationEl.classList.add('show');
 
-    // 保存当前状态供分享使用
+    // 保存当前状态供分享使用 (增加 side 记录)
     currentShareData = {
       question: snap.question,
       result: text,
       quote: randomQuote,
-      hourLuck: snap.hourLuck
+      hourLuck: snap.hourLuck,
+      side: side 
     };
-    shareWrap.classList.add('show'); // 显示分享按钮
+    
+    // 显示历史记录里的分享按钮
+    shareActionArea.classList.add('show');
 
     feedbackEl.hidden = false; feedbackEl.classList.add('show');
     feedbackEl.querySelector('.fb-tip').textContent = '看到结果，你的第一反应是？';
@@ -749,10 +744,27 @@
     saveState(); renderHistory();
   }
 
-  /* ================= 核心：Canvas 生成分享卡片 ================= */
+  /* ================= 核心：Canvas 生成分享卡片 (支持图片背景) ================= */
   genShareBtn.addEventListener('click', () => {
     if (!currentShareData) return;
 
+    // 判断该结果是否有对应的图片
+    let imgUrl = null;
+    if (currentShareData.side === 'front' && state.frontImg) imgUrl = state.frontImg;
+    else if (currentShareData.side === 'back' && state.backImg) imgUrl = state.backImg;
+
+    if (imgUrl) {
+      // 如果有自定义图片，先加载它
+      const bgImg = new Image();
+      bgImg.onload = () => drawShareCard(bgImg);
+      bgImg.src = imgUrl;
+    } else {
+      // 没有图片，直接生成默认卡片
+      drawShareCard(null);
+    }
+  });
+
+  function drawShareCard(bgImage) {
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     const width = 750;
@@ -761,32 +773,53 @@
     canvas.height = height;
 
     // 1. 绘制背景
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
-    bgGrad.addColorStop(0, '#f2ede3');
-    bgGrad.addColorStop(1, '#fffaf0');
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, width, height);
+    if (bgImage) {
+      // 计算 cover 铺满尺寸
+      const scale = Math.max(width / bgImage.width, height / bgImage.height);
+      const drawW = bgImage.width * scale;
+      const drawH = bgImage.height * scale;
+      const drawX = (width - drawW) / 2;
+      const drawY = (height - drawH) / 2;
+      
+      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
+      
+      // 覆盖一层半透明黑色遮罩，确保白色卡片和文字清晰
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      ctx.fillRect(0, 0, width, height);
+    } else {
+      // 默认渐变背景
+      const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
+      bgGrad.addColorStop(0, '#f2ede3');
+      bgGrad.addColorStop(1, '#fffaf0');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+    }
 
-    // 2. 绘制主卡片（白色圆角）
+    // 2. 绘制主卡片（白色圆角，如果背景是图片，可以让卡片更通透一点，但这里保持白色更清晰）
     const cardX = 50, cardY = 150, cardW = 650, cardH = 700;
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+    // 兼容不支持 roundRect 的旧环境
+    if (ctx.roundRect) {
+        ctx.roundRect(cardX, cardY, cardW, cardH, 24);
+    } else {
+        ctx.rect(cardX, cardY, cardW, cardH); 
+    }
     ctx.fill();
-    ctx.shadowColor = 'rgba(0,0,0,0.05)';
-    ctx.shadowBlur = 20;
-    ctx.shadowOffsetY = 10;
+    ctx.shadowColor = 'rgba(0,0,0,0.1)';
+    ctx.shadowBlur = 30;
+    ctx.shadowOffsetY = 15;
     ctx.fill();
-    ctx.shadowColor = 'transparent'; // 重置阴影
+    ctx.shadowColor = 'transparent'; 
 
-    // 3. 顶部大标题
-    ctx.fillStyle = '#2b2620';
+    // 3. 顶部大标题 (如果有背景图，文字设为白色)
+    ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
     ctx.font = 'bold 48px sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('电子决策币', width / 2, 100);
 
     // 4. 分隔线与吉凶
-    ctx.fillStyle = '#8a8072';
+    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#8a8072';
     ctx.font = '24px sans-serif';
     ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, 220);
 
@@ -805,7 +838,11 @@
     const quoteBoxX = 100, quoteBoxY = 540, quoteBoxW = 550, quoteBoxH = 180;
     ctx.fillStyle = '#e6f2ed';
     ctx.beginPath();
-    ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16);
+    if (ctx.roundRect) {
+        ctx.roundRect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH, 16);
+    } else {
+        ctx.rect(quoteBoxX, quoteBoxY, quoteBoxW, quoteBoxH);
+    }
     ctx.fill();
 
     // 8. 励志语录文字（自动换行）
@@ -830,16 +867,17 @@
     ctx.fillText(line, width / 2, lineY);
 
     // 9. 底部网站信息
-    ctx.fillStyle = '#a79c8a';
+    ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#a79c8a';
     ctx.font = '24px sans-serif';
-    ctx.fillText('—— 来自「电子决策币」', width / 2, 900);
-    ctx.fillText('verdictcoin.github.io/decision-coin', width / 2, 940);
+    ctx.fillText('—— 来自「电子决策币」', width / 2, 920);
+    ctx.fillText('verdictcoin.github.io/decision-coin', width / 2, 960);
 
     // 10. 生成图片并显示
     const dataUrl = canvas.toDataURL('image/png');
     document.getElementById('shareImage').src = dataUrl;
     document.getElementById('shareModal').style.display = 'flex';
-  });
+  }
+
 
   function compressImage(file, maxSize, quality) {
     return new Promise((resolve, reject) => {
@@ -942,7 +980,11 @@
   $('#clearHistory').addEventListener('click', () => {
     if (!state.history.length) return;
     if (!confirm('清空全部历史记录？')) return;
-    state.history = []; saveState(); renderHistory();
+    state.history = []; 
+    currentShareData = null;
+    shareActionArea.classList.remove('show');
+    saveState(); 
+    renderHistory();
   });
 
   feedbackEl.addEventListener('click', (e) => {
@@ -1077,6 +1119,10 @@
       frontText.value = state.frontText;
       backText.value = state.backText;
       almanacToggle.checked = state.almanacEnabled;
+
+      // 导入新数据后，清空上一次的结果分享缓存
+      currentShareData = null;
+      shareActionArea.classList.remove('show');
 
       renderCoin();
       renderHistory();
