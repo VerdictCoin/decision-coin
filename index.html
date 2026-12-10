@@ -927,54 +927,53 @@
     } else { drawShareCard(null); }
   });
 
-  // 核心重构：严谨的动态高度计算与排版
+  // 核心重构：严谨的文字自动换行与溢出处理
   function drawShareCard(bgImage) {
     const canvas = document.createElement('canvas'); 
     const ctx = canvas.getContext('2d');
     const width = 750;
-    
-    // --- 1. 高度预计算 (彻底解决内容溢出) ---
-    let imgH = 0;
     const cardW = 650;
     const cardX = 50;
     
+    // --- 1. 动态高度预计算 ---
+    let imgH = 0;
     if (bgImage) {
-      const maxImgW = cardW - 60; // 590
+      const maxImgW = cardW - 60; 
       let ratio = bgImage.height / bgImage.width;
       imgH = maxImgW * ratio;
-      if (imgH > 450) imgH = 450; // 限制最大高度
+      if (imgH > 450) imgH = 450; 
     }
 
-    // 预留文字高度
+    const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
+    const resultText = currentShareData.result;
+    const quoteText = currentShareData.quote;
+    
+    // 预计算文字所需高度
+    const qLines = Math.min(2, Math.ceil(ctx.measureText(qText).width / 500)); // 最多算2行
     let textH = 0;
     if (currentShareData.hourLuck) textH += 60;
-    textH += 75; // 问题
-    textH += 100; // 结果大字
-    
-    // 语录行数预估
-    const quoteLines = Math.ceil(currentShareData.quote.length / 14); // 粗略估计每行14个字
-    textH += (quoteLines * 46) + 60; // 语录高度 + 间距
+    textH += (qLines * 40) + 40; // 问题
+    textH += 110; // 结果
+    const quoteLines = Math.ceil(quoteText.length / 14); 
+    textH += (quoteLines * 46) + 80;
 
-    // 卡片总高度 = 图片高 + 文字预留 + 上下边距
     const cardY = 160;
-    const cardH = imgH + textH + 200; 
-    
-    // 设置画布实际高度 (最少 900，有长文字会自动拉伸)
+    const cardH = imgH + textH + 180; 
     const height = Math.max(900, cardY + cardH + 100);
     canvas.width = width; canvas.height = height;
     
-    // --- 2. 绘制背景 ---
+    // --- 2. 背景 ---
     const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
     bgGrad.addColorStop(0, '#f2ede3'); bgGrad.addColorStop(1, '#fffaf0');
     ctx.fillStyle = bgGrad; ctx.fillRect(0, 0, width, height);
 
-    // --- 3. 顶部大标题 ---
+    // --- 3. 顶部标题 ---
     ctx.fillStyle = '#2b2620'; 
     ctx.font = 'bold 48px sans-serif'; 
     ctx.textAlign = 'center';
     ctx.fillText(currentShareData.side === 'wheel' ? '电子决策转盘' : '电子决策币', width / 2, 100);
 
-    // --- 4. 绘制主白卡 ---
+    // --- 4. 主白卡 ---
     ctx.fillStyle = '#ffffff';
     ctx.beginPath();
     if (ctx.roundRect) { ctx.roundRect(cardX, cardY, cardW, cardH, 24); } else { ctx.rect(cardX, cardY, cardW, cardH); }
@@ -982,15 +981,15 @@
     ctx.shadowColor = 'rgba(0,0,0,0.06)'; ctx.shadowBlur = 25; ctx.shadowOffsetY = 15; ctx.fill();
     ctx.shadowColor = 'transparent'; 
 
-    let contentY = cardY + 40; // 游标位置
+    let contentY = cardY + 40; 
 
-    // --- 5. 绘制图片 (等比例 contain，完整展示) ---
+    // --- 5. 图片 ---
     if (bgImage) {
       const maxImgW = cardW - 60;
       const scale = Math.min(maxImgW / bgImage.width, 450 / bgImage.height);
       const drawW = bgImage.width * scale;
       const drawH = bgImage.height * scale;
-      const imgX = cardX + (cardW - drawW) / 2; // 居中
+      const imgX = cardX + (cardW - drawW) / 2; 
       
       ctx.save();
       ctx.beginPath();
@@ -998,62 +997,97 @@
       ctx.clip();
       ctx.drawImage(bgImage, imgX, contentY, drawW, drawH);
       ctx.restore();
-      
-      contentY += drawH + 60; // 下移游标
+      contentY += drawH + 50;
     }
 
-    // --- 6. 文字区域 (重置居中对齐) ---
     ctx.textAlign = 'center';
     
-    // 吉凶
+    // --- 6. 吉凶 ---
     if (currentShareData.hourLuck) {
       ctx.fillStyle = '#8a8072'; ctx.font = '26px sans-serif';
       ctx.fillText(currentShareData.hourLuck, width / 2, contentY);
       contentY += 55;
     }
 
-    // 问题
+    // --- 7. 问题 (自动折行，最多2行) ---
     ctx.fillStyle = '#5a5146'; ctx.font = '28px sans-serif';
-    ctx.fillText(currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结', width / 2, contentY);
-    contentY += 75;
+    const maxW = 550;
+    let qLine1 = '', qLine2 = '';
+    let isWrapped = false;
 
-    // 结果大字
-    ctx.fillStyle = '#2b2620'; ctx.font = 'bold 90px sans-serif'; 
-    ctx.fillText(currentShareData.result, width / 2, contentY);
-    contentY += 100; // 留出底部间距
+    for (let i = 0; i < qText.length; i++) {
+      const testLine = qLine1 + qText[i];
+      if (ctx.measureText(testLine).width > maxW && i > 0) {
+        if (!isWrapped) {
+          qLine1 = testLine.slice(0, -1); // 退回上一个字
+          qLine2 = qText[i];
+          isWrapped = true;
+        } else {
+          qLine2 = qLine2 + qText[i]; // 加到第二行
+        }
+      } else {
+        if (!isWrapped) qLine1 = testLine;
+        else qLine2 = testLine;
+      }
+    }
 
-    // --- 7. 语录 (左对齐 + 绿色竖线) ---
-    ctx.textAlign = 'left'; // ⚠️ 关键：切回左对齐！
+    if (qLine2) {
+      // 如果第二行还很长，截断加省略号
+      if (ctx.measureText(qLine2).width > maxW) {
+        let trunc = qLine2;
+        while (ctx.measureText(trunc + '...').width > maxW && trunc.length > 0) {
+          trunc = trunc.slice(0, -1);
+        }
+        qLine2 = trunc + '...';
+      }
+      ctx.fillText(qLine1, width / 2, contentY);
+      contentY += 40;
+      ctx.fillText(qLine2, width / 2, contentY);
+      contentY += 45;
+    } else {
+      ctx.fillText(qLine1, width / 2, contentY);
+      contentY += 70;
+    }
+
+    // --- 8. 结果大字 (自适应字号) ---
+    let fontSize = 90;
+    ctx.font = `bold ${fontSize}px sans-serif`;
+    while (ctx.measureText(resultText).width > maxW && fontSize > 40) {
+      fontSize -= 5;
+      ctx.font = `bold ${fontSize}px sans-serif`;
+    }
+    ctx.fillStyle = '#2b2620'; 
+    ctx.fillText(resultText, width / 2, contentY);
+    contentY += 80; 
+
+    // --- 9. 语录 (左对齐 + 绿色竖线) ---
+    ctx.textAlign = 'left'; 
     ctx.font = '30px sans-serif';
     
-    const maxTextW = 400; // 限制语录宽度
-    const words = currentShareData.quote.split('');
+    const quoteMaxW = 400; 
+    const words = quoteText.split('');
     let lines = [];
     let line = '';
     
-    // 先计算换行
     for (let n = 0; n < words.length; n++) {
       const testLine = line + words[n];
-      if (ctx.measureText(testLine).width > maxTextW && n > 0) {
+      if (ctx.measureText(testLine).width > quoteMaxW && n > 0) {
         lines.push(line);
         line = words[n];
       } else { line = testLine; }
     }
-    lines.push(line); // 最后一行
+    lines.push(line);
 
-    // 画语录
-    const lineX = 100; // 竖线X
-    const textX = 130; // 文字X
+    const lineX = 100; 
+    const textX = 130; 
     const lineHeight = 46;
     const totalTextH = lines.length * lineHeight;
     
-    // 竖线高度自适应
     ctx.fillStyle = '#2f6f5e';
     ctx.beginPath();
     if (ctx.roundRect) { ctx.roundRect(lineX, contentY - 35, 6, totalTextH - 10, 3); } else { ctx.rect(lineX, contentY - 35, 6, totalTextH - 10); }
     ctx.fill();
 
-    // 逐行写文字
     ctx.fillStyle = '#2f6f5e';
     let lineY = contentY;
     for (let i = 0; i < lines.length; i++) {
@@ -1061,8 +1095,8 @@
       lineY += lineHeight;
     }
 
-    // --- 8. 底部落款 ---
-    ctx.textAlign = 'center'; // 恢复居中
+    // --- 10. 底部落款 ---
+    ctx.textAlign = 'center'; 
     ctx.fillStyle = '#a79c8a'; ctx.font = '24px sans-serif';
     ctx.fillText('—— 来自「电子决策」', width / 2, cardY + cardH - 50);
 
