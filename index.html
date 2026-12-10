@@ -211,12 +211,8 @@
   .backup-actions { display: flex; gap: 8px; margin-top: 12px; border-top: 1px dashed #eee7db; padding-top: 12px; }
   .backup-actions button { flex: 1; padding: 10px 0; font-size: 13px; }
 
-  /* 新增：将分享按钮移到历史记录内部的样式 */
   .share-action-area {
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px dashed #eee7db;
-    display: none;
+    margin-top: 12px; padding-top: 12px; border-top: 1px dashed #eee7db; display: none;
   }
   .share-action-area.show { display: block; }
   .share-btn {
@@ -346,7 +342,6 @@
     <div class="panel-body">
       <ul id="historyList" class="history"></ul>
       
-      <!-- 👇 移入历史记录内部的分享区域 -->
       <div class="share-action-area" id="shareActionArea">
         <button class="share-btn" id="genShareBtn">📸 生成分享卡片（最近一次结果）</button>
       </div>
@@ -468,7 +463,7 @@
   let lastRecord = null, saveTimer = null;
   let audioCtx = null, chargeOscObj = null, currentAlmanac = null;
   let animRaf = null;
-  let currentShareData = null; // 暂存分享数据
+  let currentShareData = null;
 
   function getDailyQuotes() {
     const todayStr = new Date().toDateString();
@@ -661,7 +656,7 @@
     settingsPanel.classList.add('locked');
     if (settingsPanel.hasAttribute('open')) settingsPanel.removeAttribute('open');
     resultEl.classList.remove('show'); motivationEl.classList.remove('show');
-    shareActionArea.classList.remove('show'); // 暂时隐藏分享按钮
+    shareActionArea.classList.remove('show');
     feedbackEl.hidden = true;
     questionWrap.style.opacity = '0.5'; questionInput.disabled = true;
 
@@ -721,7 +716,6 @@
     motivationEl.textContent = randomQuote;
     motivationEl.classList.add('show');
 
-    // 保存当前状态供分享使用 (增加 side 记录)
     currentShareData = {
       question: snap.question,
       result: text,
@@ -730,7 +724,6 @@
       side: side 
     };
     
-    // 显示历史记录里的分享按钮
     shareActionArea.classList.add('show');
 
     feedbackEl.hidden = false; feedbackEl.classList.add('show');
@@ -744,22 +737,19 @@
     saveState(); renderHistory();
   }
 
-  /* ================= 核心：Canvas 生成分享卡片 (支持图片背景) ================= */
+  /* ================= 核心：Canvas 生成分享卡片 (半透明 + 头像) ================= */
   genShareBtn.addEventListener('click', () => {
     if (!currentShareData) return;
 
-    // 判断该结果是否有对应的图片
     let imgUrl = null;
     if (currentShareData.side === 'front' && state.frontImg) imgUrl = state.frontImg;
     else if (currentShareData.side === 'back' && state.backImg) imgUrl = state.backImg;
 
     if (imgUrl) {
-      // 如果有自定义图片，先加载它
       const bgImg = new Image();
       bgImg.onload = () => drawShareCard(bgImg);
       bgImg.src = imgUrl;
     } else {
-      // 没有图片，直接生成默认卡片
       drawShareCard(null);
     }
   });
@@ -774,7 +764,6 @@
 
     // 1. 绘制背景
     if (bgImage) {
-      // 计算 cover 铺满尺寸
       const scale = Math.max(width / bgImage.width, height / bgImage.height);
       const drawW = bgImage.width * scale;
       const drawH = bgImage.height * scale;
@@ -783,11 +772,10 @@
       
       ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
       
-      // 覆盖一层半透明黑色遮罩，确保白色卡片和文字清晰
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.35)';
+      // 覆盖一层半透明黑色遮罩
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.4)';
       ctx.fillRect(0, 0, width, height);
     } else {
-      // 默认渐变背景
       const bgGrad = ctx.createLinearGradient(0, 0, 0, height);
       bgGrad.addColorStop(0, '#f2ede3');
       bgGrad.addColorStop(1, '#fffaf0');
@@ -795,47 +783,80 @@
       ctx.fillRect(0, 0, width, height);
     }
 
-    // 2. 绘制主卡片（白色圆角，如果背景是图片，可以让卡片更通透一点，但这里保持白色更清晰）
-    const cardX = 50, cardY = 150, cardW = 650, cardH = 700;
-    ctx.fillStyle = '#ffffff';
+    // 2. 绘制主卡片（半透明毛玻璃效果）
+    const cardX = 50, cardY = 140, cardW = 650, cardH = 720;
+    ctx.fillStyle = bgImage ? 'rgba(255, 255, 255, 0.88)' : '#ffffff'; // 背景图时半透明
     ctx.beginPath();
-    // 兼容不支持 roundRect 的旧环境
     if (ctx.roundRect) {
         ctx.roundRect(cardX, cardY, cardW, cardH, 24);
     } else {
         ctx.rect(cardX, cardY, cardW, cardH); 
     }
     ctx.fill();
-    ctx.shadowColor = 'rgba(0,0,0,0.1)';
-    ctx.shadowBlur = 30;
-    ctx.shadowOffsetY = 15;
-    ctx.fill();
-    ctx.shadowColor = 'transparent'; 
+    
+    // 只在有背景图时加一层很淡的描边，增强质感
+    if (bgImage) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    }
 
-    // 3. 顶部大标题 (如果有背景图，文字设为白色)
+    // 3. 绘制硬币头像（如果存在背景图片）
+    let contentStartY = 220; // 默认上方文字的起始高度
+    if (bgImage) {
+      const avatarRadius = 60;
+      const avatarX = width / 2;
+      const avatarY = cardY + 90; // 在卡片顶部往下一点
+      
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+      ctx.clip(); // 裁剪成圆形
+      
+      // 重新画一遍图片在这个圆形区域内
+      ctx.drawImage(bgImage, drawX, drawY, drawW, drawH);
+      ctx.restore();
+
+      // 给头像加个白边
+      ctx.beginPath();
+      ctx.arc(avatarX, avatarY, avatarRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      
+      // 因为加了头像，下面的文字要往下移
+      contentStartY = 340; 
+    }
+
+    // 4. 顶部大标题 (在卡片外面)
     ctx.fillStyle = bgImage ? '#ffffff' : '#2b2620';
     ctx.font = 'bold 48px sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('电子决策币', width / 2, 100);
+    ctx.fillText('电子决策币', width / 2, 90);
 
-    // 4. 分隔线与吉凶
+    // 5. 分隔线与吉凶
     ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#8a8072';
     ctx.font = '24px sans-serif';
-    ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, 220);
+    // 吉凶文字放入卡片内
+    ctx.fillStyle = '#8a8072'; 
+    ctx.fillText(currentShareData.hourLuck || '今日决策', width / 2, contentStartY);
 
-    // 5. 问题
+    // 6. 问题
     ctx.fillStyle = '#5a5146';
     ctx.font = '28px sans-serif';
     const qText = currentShareData.question ? `关于「${currentShareData.question}」` : '面对当下的纠结';
-    ctx.fillText(qText, width / 2, 320);
+    ctx.fillText(qText, width / 2, contentStartY + 60);
 
-    // 6. 结果文字
+    // 7. 结果文字
     ctx.fillStyle = '#2b2620';
     ctx.font = 'bold 80px sans-serif';
-    ctx.fillText(currentShareData.result, width / 2, 440);
+    ctx.fillText(currentShareData.result, width / 2, contentStartY + 160);
 
-    // 7. 励志语录背景框
-    const quoteBoxX = 100, quoteBoxY = 540, quoteBoxW = 550, quoteBoxH = 180;
+    // 8. 励志语录背景框
+    const quoteBoxX = 100;
+    const quoteBoxY = contentStartY + 220; 
+    const quoteBoxW = 550;
+    const quoteBoxH = 180;
     ctx.fillStyle = '#e6f2ed';
     ctx.beginPath();
     if (ctx.roundRect) {
@@ -845,7 +866,7 @@
     }
     ctx.fill();
 
-    // 8. 励志语录文字（自动换行）
+    // 9. 励志语录文字（自动换行）
     ctx.fillStyle = '#2f6f5e';
     ctx.font = '28px sans-serif';
     const quoteStr = currentShareData.quote;
@@ -866,13 +887,13 @@
     }
     ctx.fillText(line, width / 2, lineY);
 
-    // 9. 底部网站信息
+    // 10. 底部网站信息 (在卡片外)
     ctx.fillStyle = bgImage ? 'rgba(255,255,255,0.8)' : '#a79c8a';
     ctx.font = '24px sans-serif';
     ctx.fillText('—— 来自「电子决策币」', width / 2, 920);
     ctx.fillText('verdictcoin.github.io/decision-coin', width / 2, 960);
 
-    // 10. 生成图片并显示
+    // 11. 生成图片并显示
     const dataUrl = canvas.toDataURL('image/png');
     document.getElementById('shareImage').src = dataUrl;
     document.getElementById('shareModal').style.display = 'flex';
@@ -1120,7 +1141,6 @@
       backText.value = state.backText;
       almanacToggle.checked = state.almanacEnabled;
 
-      // 导入新数据后，清空上一次的结果分享缓存
       currentShareData = null;
       shareActionArea.classList.remove('show');
 
