@@ -887,23 +887,40 @@
 
   function showResult(side, snap) {
     const text = snap.result || (side === 'front' ? snap.front : snap.back);
+    
+    // 处理问题为空时不显示“关于”文本
     let html = '';
-    if (snap.question) html += `<div class="q-text">关于「${escapeHtml(snap.question)}」</div>`;
+    if (snap.question && snap.question.trim() !== '') {
+      html += `<div class="q-text">关于「${escapeHtml(snap.question)}」</div>`;
+    }
     html += `答案是：<br><strong>${escapeHtml(text)}</strong>`;
     resultEl.innerHTML = html;
     resultEl.classList.add('show');
 
-    const dailyQuotes = getDailyQuotes();
-    const randomQuote = dailyQuotes[Math.floor(Math.random() * dailyQuotes.length)];
-    motivationEl.textContent = randomQuote;
-    motivationEl.classList.add('show');
+    // 如果是转盘模式，隐藏语录和反馈按钮
+    if (side === 'wheel') {
+      motivationEl.classList.remove('show');
+      feedbackEl.hidden = true;
+    } else {
+      // 硬币模式，显示语录和反馈
+      const dailyQuotes = getDailyQuotes();
+      const randomQuote = dailyQuotes[Math.floor(Math.random() * dailyQuotes.length)];
+      motivationEl.textContent = randomQuote;
+      motivationEl.classList.add('show');
+      
+      feedbackEl.hidden = false; feedbackEl.classList.add('show');
+      feedbackEl.querySelector('.fb-tip').textContent = '看到结果，你的第一反应是？';
+      feedbackEl.querySelectorAll('button').forEach((b) => { b.disabled = false; });
+    }
 
-    currentShareData = { question: snap.question, result: text, quote: randomQuote, hourLuck: snap.hourLuck, side: side };
+    currentShareData = { 
+      question: snap.question, 
+      result: text, 
+      quote: side === 'wheel' ? '' : motivationEl.textContent, 
+      hourLuck: snap.hourLuck, 
+      side: side 
+    };
     shareActionArea.classList.add('show');
-
-    feedbackEl.hidden = false; feedbackEl.classList.add('show');
-    feedbackEl.querySelector('.fb-tip').textContent = '看到结果，你的第一反应是？';
-    feedbackEl.querySelectorAll('button').forEach((b) => { b.disabled = false; });
 
     const record = { t: Date.now(), question: snap.question, side: side, text: text, hourLuck: snap.hourLuck, feeling: null };
     state.history.unshift(record);
@@ -984,13 +1001,13 @@
 
     ctx.font = '30px sans-serif';
     let quoteMaxW = 400;
-    let quoteLines = wrapText(ctx, quoteText, quoteMaxW, 99);
+    let quoteLines = quoteText ? wrapText(ctx, quoteText, quoteMaxW, 99) : [];
     let quoteH = quoteLines.length * 46;
 
     let textH = 60; 
     textH += qH + 40; 
     textH += 110; 
-    textH += quoteH + 80; 
+    if (quoteText) textH += quoteH + 80; 
 
     const cardY = 160;
     const cardH = imgH + textH + 180; 
@@ -1015,7 +1032,6 @@
 
     let contentY = cardY + 40; 
 
-    // --- 5. 绘制图片（新增强化边框与阴影） ---
     if (bgImage) {
       const maxImgW = cardW - 60;
       const scale = Math.min(maxImgW / bgImage.width, 400 / bgImage.height);
@@ -1023,18 +1039,16 @@
       const drawH = bgImage.height * scale;
       const imgX = cardX + (cardW - drawW) / 2; 
       
-      // 1. 先画一个带阴影的底衬（解决边界模糊，增加立体感）
       ctx.save();
       ctx.beginPath();
       if (ctx.roundRect) { ctx.roundRect(imgX, contentY, drawW, drawH, 12); } else { ctx.rect(imgX, contentY, drawW, drawH); }
-      ctx.fillStyle = '#ffffff'; // 垫白底防透明边缘漏色
-      ctx.shadowColor = 'rgba(0,0,0,0.15)'; // 柔和阴影
+      ctx.fillStyle = '#ffffff'; 
+      ctx.shadowColor = 'rgba(0,0,0,0.15)'; 
       ctx.shadowBlur = 16;
       ctx.shadowOffsetY = 8;
       ctx.fill();
       ctx.restore();
 
-      // 2. 裁剪并绘制图片
       ctx.save();
       ctx.beginPath();
       if (ctx.roundRect) { ctx.roundRect(imgX, contentY, drawW, drawH, 12); } else { ctx.rect(imgX, contentY, drawW, drawH); }
@@ -1042,7 +1056,6 @@
       ctx.drawImage(bgImage, imgX, contentY, drawW, drawH);
       ctx.restore();
 
-      // 3. 最后描绘一圈极细的半透明浅灰边框（切断与白底的视觉融合）
       ctx.save();
       ctx.beginPath();
       if (ctx.roundRect) { ctx.roundRect(imgX, contentY, drawW, drawH, 12); } else { ctx.rect(imgX, contentY, drawW, drawH); }
@@ -1079,23 +1092,25 @@
     ctx.fillText(resultText, width / 2, contentY + fontSize * 0.8);
     contentY += 80 + 30; 
 
-    ctx.textAlign = 'left'; 
-    ctx.font = '30px sans-serif';
-    const lineX = cardX + 80; 
-    const textX = cardX + 110; 
-    const lineHeight = 46;
-    
-    const totalTextH = quoteLines.length * lineHeight;
-    ctx.fillStyle = '#2f6f5e';
-    ctx.beginPath();
-    if (ctx.roundRect) { ctx.roundRect(lineX, contentY - 35, 6, totalTextH - 10, 3); } else { ctx.rect(lineX, contentY - 35, 6, totalTextH - 10); }
-    ctx.fill();
+    if (quoteText) {
+      ctx.textAlign = 'left'; 
+      ctx.font = '30px sans-serif';
+      const lineX = cardX + 80; 
+      const textX = cardX + 110; 
+      const lineHeight = 46;
+      
+      const totalTextH = quoteLines.length * lineHeight;
+      ctx.fillStyle = '#2f6f5e';
+      ctx.beginPath();
+      if (ctx.roundRect) { ctx.roundRect(lineX, contentY - 35, 6, totalTextH - 10, 3); } else { ctx.rect(lineX, contentY - 35, 6, totalTextH - 10); }
+      ctx.fill();
 
-    ctx.fillStyle = '#2f6f5e';
-    let lineY = contentY;
-    for (let i = 0; i < quoteLines.length; i++) {
-      ctx.fillText(quoteLines[i], textX, lineY);
-      lineY += lineHeight;
+      ctx.fillStyle = '#2f6f5e';
+      let lineY = contentY;
+      for (let i = 0; i < quoteLines.length; i++) {
+        ctx.fillText(quoteLines[i], textX, lineY);
+        lineY += lineHeight;
+      }
     }
 
     ctx.textAlign = 'center'; 
